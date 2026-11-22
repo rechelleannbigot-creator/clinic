@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity,
   CalendarDays,
@@ -49,6 +50,7 @@ const dateValue = (value) => {
 const formatDate = (value) => dateValue(value)?.toLocaleDateString() || "—";
 
 function ManageUser() {
+  const [searchParams] = useSearchParams();
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -59,7 +61,7 @@ function ManageUser() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [positionFilter, setPositionFilter] = useState("all");
   const [sortBy, setSortBy] = useState("name-asc");
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => searchParams.get("create") === "1" ? "add" : null);
   const [selectedStaff, setSelectedStaff] = useState(null);
   const [form, setForm] = useState(emptyStaff);
   const [credentialsPopup, setCredentialsPopup] = useState(null);

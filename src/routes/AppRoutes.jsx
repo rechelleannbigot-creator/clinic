@@ -68,6 +68,7 @@ function AppRoutes() {
                     <Route index element={<AdminDashboard />} />
                     <Route path="manage-users" element={<ManageUser />} />
                     <Route path="patients-management" element={<PatientsManagement />} />
+                    <Route path="medical-records" element={<StudentMedicalProfile />} />
                     <Route path="consultations" element={<Consultations />} />
                     <Route path="medicine-inventory" element={<MedicineInventory />} />
                     <Route path="medicine-issuance" element={<MedicineIssuance />} />

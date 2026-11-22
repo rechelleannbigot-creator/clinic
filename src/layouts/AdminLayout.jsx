@@ -12,7 +12,6 @@ import {
     LayoutDashboard,
     Users,
     UserRoundSearch,
-    Stethoscope,
     Pill,
     ClipboardList,
     FileText,
@@ -296,23 +295,6 @@ function AdminLayout() {
                         </div>
 
 
-                        <NavLink
-                            to="consultations"
-                            onClick={closeSidebarOnMobile}
-                            className={navClass}
-                            title="Consultations"
-                        >
-
-                            <span className="nav-icon">
-                                <Stethoscope size={18} />
-                            </span>
-
-                            <span className="nav-text">
-                                Consultations
-                            </span>
-
-                        </NavLink>
-                        
                         <NavLink
                             to="medicine-issuance"
                             onClick={closeSidebarOnMobile}

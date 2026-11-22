@@ -11,6 +11,9 @@ import { registerAdminProfileRoutes } from "./adminProfileRoutes.js";
 import { registerReportRoutes } from "./reportRoutes.js";
 import { registerAnalyticsRoutes } from "./analyticsRoutes.js";
 import { registerAnnouncementRoutes } from "./announcementRoutes.js";
+import { registerAdminDashboardRoutes } from "./adminDashboardRoutes.js";
+import { registerStudentProfileRoutes } from "./studentProfileRoutes.js";
+import { registerStudentMedicalRoutes } from "./studentMedicalRoutes.js";
 import {
   auth,
   db,
@@ -213,6 +216,8 @@ async function requireAdministrator(req, res, next) {
 }
 
 registerClinicRoutes(app, { db, requireClinicStaff, requireSignedIn });
+registerStudentProfileRoutes(app, { db, requireSignedIn });
+registerStudentMedicalRoutes(app, { db, requireSignedIn });
 registerIssuanceRoutes(app, { db, requireClinicStaff });
 registerEmployeeRoutes(app, { db, requireSignedIn });
 registerStaffProfileRoutes(app, { db, requireClinicStaff });
@@ -221,6 +226,7 @@ registerAdminProfileRoutes(app, { db, auth, requireAdmin: requireAdministrator }
 registerReportRoutes(app, { db, auth, requireAdmin: requireAdministrator });
 registerAnalyticsRoutes(app, { db, requireAdmin: requireAdministrator });
 registerAnnouncementRoutes(app, { db, requireSignedIn });
+registerAdminDashboardRoutes(app, { db, auth, requireAdmin: requireAdministrator });
 
 app.get("/api/patients", requireClinicStaff, async (_req, res) => {
   try {

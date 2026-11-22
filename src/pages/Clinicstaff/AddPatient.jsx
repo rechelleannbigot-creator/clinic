@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   createPatient,
   getPatients,
@@ -52,6 +53,7 @@ const emptyForm = {
 };
 
 function AddPatient() {
+  const [searchParams] = useSearchParams();
   const [patients, setPatients] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,7 +61,7 @@ function AddPatient() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(() => searchParams.get("create") === "1");
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [editingPatientId, setEditingPatientId] = useState(null);
   const [formData, setFormData] = useState(emptyForm);

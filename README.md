@@ -59,6 +59,20 @@ Check `http://localhost:5000/api/health`. HTTP 503 returns a `setupIssues` list 
 - Email with the patient ID and a Firebase password-setup link (`LOGIN_URL` is the continue URL; add its domain, e.g. `localhost`, under Firebase Console → Authentication → Settings → Authorized domains).
 - Patient edits update both Firestore profiles and the linked Firebase Authentication email/display name.
 
+## Student profile
+
+The existing student sidebar Profile page uses the authenticated backend at `GET` and `PUT /api/student/me/profile`. The server derives the student identity from the Firebase ID token, verifies the student role and linked patient UID, and accepts only personal profile fields. Edits are saved to the user profile and, when linked, the patient record; medical records are not modified. Email, student ID, academic details, role and status cannot be edited on this page. Registration does not currently collect a separate student ID, so it may be displayed as not provided.
+
+Password changes use Firebase email/password reauthentication and `updatePassword`, not the profile API or Firestore. The current session remains signed in after a successful change; expired or invalid sessions require signing in again. Run `node --test src/pages/Student/studentPassword.test.js src/services/server/studentProfileRoutes.test.js` for isolated validation and API tests. Verify the complete password-change flow with a designated test account in a safe Firebase environment.
+
+The deployed Firestore rules are not in this repository. They must prevent students from reading other users or patients, changing protected role/identity fields, or directly modifying other patients and records; the profile API and route guard cannot enforce those rules for direct Firebase client requests.
+
+## Student medical profile
+
+The Medical Profile uses `GET` and `PUT /api/student/me/medical-profile`. The server verifies the Firebase student identity and both sides of the existing user-to-patient link before reading or updating the patient record. Personal details are synchronized to both records; medical details are stored on the existing patient record and appear in the clinic staff medical record view. A student without a verified linked patient record must contact the clinic. The QR code encodes only the existing patient ID, not medical details. Email changes remain managed by the clinic because it is also the Firebase Authentication sign-in address.
+
+Only first and last names are required to save; optional medical fields are highlighted when missing. Enter one item per line for medical lists and use "None" when applicable. Before production, review the deployed Firestore rules as described above: students must not be able to directly read other patients or alter roles or links. Verify access and the QR workflow with designated test accounts in a safe Firebase environment.
+
 ## Consultations and medicine inventory
 
 The staff consultation form uses the same authenticated backend and `VITE_CLINIC_API_URL` as patient management. Start the backend as well as Vite. In production, set `VITE_CLINIC_API_URL` to the HTTPS backend address and `CLIENT_ORIGIN` to the exact frontend origin (scheme, host, and port); restart the backend and rebuild the frontend after changing configuration. Without `CLIENT_ORIGIN`, the backend accepts the default Vite origins on localhost and 127.0.0.1.
@@ -80,6 +94,14 @@ Standalone issuances are stored in Firestore `medicineIssuances`; they use the e
 The staff/admin-only API provides `GET /api/medicine-issuances`, `GET /api/medicine-issuances?patientId=...`, `GET /api/medicine-issuances/:id`, and `POST /api/medicine-issuances`. Patient search and stock use the existing `/api/patients` and `/api/medicines` endpoints. The server derives the issuing staff member from the authenticated profile. Before production use, also deny direct client access to `medicineIssuances` in the deployed Firestore rules, as for consultations and medicines, and verify the workflow with designated test records in a safe Firebase environment.
 
 Run `node --test src/services/server/issuanceRoutes.test.js` for isolated API tests.
+
+## Administrator dashboard
+
+The dashboard and consultation overview load `GET /api/admin/dashboard` through the authenticated backend; only administrators may use it. It reads existing patients, consultations, medicines, staff accounts and announcements, without sending diagnoses or medical profiles in the dashboard response. Data refreshes every minute while visible and when returning to the tab. Dates and the 30-day expiry window use Philippine time; recent registrations and announcements cover the last 30 days. Staff status also checks Firebase Authentication. Low-stock counts require valid quantities and reorder levels, and include zero stock; out-of-stock counts require only a valid zero quantity. Invalid inventory data is marked Unknown.
+
+Medical records count nonempty saved patient medical profiles; their creation dates are not tracked. Consultation scheduling/status and student IDs may be absent and are shown as not tracked or not recorded. Recent activities are derived from currently existing records, not an audit log: medical profile edits and most inventory update actors are unavailable. Published-announcement notifications count unread announcements for all audiences, with per-user read state in the existing `announcementReadStatus` collection. The medical-record viewer uses the existing profile page, whose edits cannot currently be saved.
+
+Protect Firestore collections, user role fields and announcement read state from unauthorized direct access; backend role checks do not replace deployed security rules. Verify the signed-in workflow with designated test records in a safe Firebase environment. Run `node --test src/services/server/adminDashboardRoutes.test.js src/pages/Admin/dashboardModel.test.js` for isolated dashboard tests.
 
 ## Administrator reports
 
@@ -105,7 +127,7 @@ The staff dashboard uses the authenticated backend and the existing `patients`, 
 
 Notifications cover current stock/expiry alerts and the ten latest registration/consultation events. Read state is stored per staff account in `staffDashboardReads/{uid}/notifications`; it must not be directly accessible to clients under the deployed Firestore rules. Alerts reflect current stock rather than a historical notification log. The dashboard refreshes every minute while visible and when returning to the tab. QR scanning uses the existing patient record ID QR format and requires camera permission on HTTPS or localhost.
 
-The existing system does not currently store consultation scheduling/status, medical-profile update audit events, or clinic announcements, so those cannot be shown as live data. The existing medical profile form does not persist edits; it now reports this instead of claiming a save succeeded. The existing staff reports page remains a demonstration, not a database report or working export. Patient creation does not currently collect a separate student ID, so the scanner shows it only when present in an existing record.
+The existing system does not currently store consultation scheduling/status or medical-profile update audit events, so those cannot be shown as live data. The staff dashboard does not display announcements; those are available on the separate announcements page. The existing medical profile form does not persist edits; it now reports this instead of claiming a save succeeded. The existing staff reports page remains a demonstration, not a database report or working export. Patient creation does not currently collect a separate student ID, so the scanner shows it only when present in an existing record.
 
 Run dashboard API tests with `node --test src/services/server/staffDashboardRoutes.test.js`. As with other clinical features, verify the authenticated workflow using designated test data and review deployed Firestore rules before production use.
 

@@ -1,831 +1,669 @@
-
-/* =========================================
-   GLOBAL
-========================================= */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+.ad-dashboard {
+  max-width: 1800px;
+  min-width: 0;
+  margin: 0 auto;
+  color: #173b63;
 }
 
-body {
-    font-family: "Inter", "Segoe UI", Arial, sans-serif;
-    background: #f5f7fb;
-    color: #1f2937;
+.ad-dashboard h1,
+.ad-dashboard h2,
+.ad-dashboard h3,
+.ad-dashboard p {
+  margin: 0;
 }
 
-button,
-select {
-    font-family: inherit;
+.ad-dashboard h1 {
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
-
-/* =========================================
-   ADMIN DASHBOARD
-========================================= */
-
-.admin-dashboard {
-    min-height: 100vh;
-    padding: 30px 35px;
-    background: #f5f7fb;
+.ad-dashboard h2 {
+  font-size: 18px;
+  line-height: 1.3;
 }
 
-
-/* =========================================
-   PAGE HEADER
-========================================= */
-
-.dashboard-page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 28px;
+.ad-dashboard h3 {
+  margin-bottom: 12px;
+  font-size: 14px;
 }
 
-.dashboard-page-header h1 {
-    font-size: 27px;
-    font-weight: 700;
-    color: #172033;
-    margin-bottom: 6px;
+.ad-dashboard p,
+.ad-dashboard small {
+  color: #64748b;
+  line-height: 1.5;
 }
 
-.dashboard-page-header p {
-    color: #8992a3;
-    font-size: 13px;
+.ad-dashboard a {
+  color: #1677c8;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.dashboard-notification {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    border: 1px solid #e6eaf0;
-    border-radius: 10px;
-    background: #ffffff;
-    color: #566173;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
+.ad-dashboard a:hover {
+  text-decoration: underline;
 }
 
-.dashboard-notification:hover {
-    background: #f1f5ff;
-    color: #2563eb;
-    border-color: #cbdcff;
+.ad-dashboard button,
+.ad-dashboard input,
+.ad-dashboard select {
+  font: inherit;
 }
 
-.dashboard-notification span {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #ef4444;
-    border: 2px solid #ffffff;
+.ad-dashboard button {
+  cursor: pointer;
 }
 
-
-/* =========================================
-   STATISTICS
-========================================= */
-
-.stats-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
-    margin-bottom: 22px;
+.ad-dashboard :is(a, button, input, select, summary):focus-visible {
+  outline: 3px solid #78b9ee;
+  outline-offset: 2px;
 }
 
-.stat-card {
-    background: #ffffff;
-    border: 1px solid #e9edf3;
-    border-radius: 14px;
-    padding: 20px;
-    min-height: 145px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+.ad-header,
+.ad-header-actions,
+.ad-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.stat-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(30, 64, 175, 0.07);
+.ad-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
-.stat-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 17px;
+.ad-header > div:first-child {
+  min-width: 0;
 }
 
-.stat-icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 11px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.ad-header > div > p:not(.ad-eyebrow) {
+  margin-top: 8px;
 }
 
-.stat-icon.blue {
-    background: #eaf1ff;
-    color: #2563eb;
+.ad-dashboard .ad-eyebrow {
+  margin-bottom: 8px;
+  color: #1677c8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
-.stat-icon.green {
-    background: #eafaf1;
-    color: #16a34a;
+.ad-date,
+.ad-updated {
+  display: block;
+  margin-top: 8px;
+  color: #718198;
+  font-size: 12px;
 }
 
-.stat-icon.purple {
-    background: #f3edff;
-    color: #7c3aed;
+.ad-dashboard .ad-updated {
+  margin: 0 0 16px;
 }
 
-.stat-icon.orange {
-    background: #fff4e8;
-    color: #ea580c;
+.ad-header-actions {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  gap: 10px;
 }
 
-.stat-trend {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 11px;
-    font-weight: 600;
+.ad-icon-button {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #dfe8f2;
+  border-radius: 12px;
+  background: #fff;
+  color: #173b63;
 }
 
-.stat-trend.positive {
-    color: #16a34a;
+.ad-icon-button:hover {
+  border-color: #b6d6f1;
+  background: #f3f9ff;
 }
 
-.stat-trend.neutral {
-    color: #8992a3;
+.ad-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 20px;
+  background: #d83c4a;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
 }
 
-.stat-label {
-    display: block;
-    font-size: 12px;
-    color: #8992a3;
-    margin-bottom: 4px;
+.ad-account {
+  position: relative;
+  min-width: 0;
 }
 
-.stat-content h2 {
-    font-size: 25px;
-    line-height: 1.2;
-    color: #172033;
-    margin-bottom: 5px;
+.ad-notifications,
+.ad-account > div {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, 85vw);
+  max-height: min(420px, 70vh);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #dfe8f2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 30px #173b6326;
 }
 
-.stat-content small {
-    color: #a0a7b5;
-    font-size: 10px;
+.ad-notifications h2 {
+  font-size: 15px;
 }
 
-
-/* =========================================
-   DASHBOARD GRID
-========================================= */
-
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 20px;
-    margin-bottom: 22px;
+.ad-notifications > p {
+  margin: 5px 0 10px;
+  font-size: 12px;
 }
 
-
-/* =========================================
-   DASHBOARD CARDS
-========================================= */
-
-.dashboard-card {
-    background: #ffffff;
-    border: 1px solid #e9edf3;
-    border-radius: 14px;
-    padding: 22px;
-    min-width: 0;
+.ad-notification {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid #edf2f7;
+  font-size: 13px;
 }
 
-.card-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 20px;
+.ad-notification p,
+.ad-list p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.card-header h3 {
-    font-size: 15px;
-    font-weight: 700;
-    color: #202939;
-    margin-bottom: 5px;
+.ad-notification button,
+.ad-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1677c8;
+  text-align: left;
 }
 
-.card-header p {
-    font-size: 11px;
-    color: #9299a8;
+.ad-account summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+  list-style: none;
 }
 
-.card-header select {
-    border: 1px solid #e1e6ee;
-    background: #ffffff;
-    padding: 8px 11px;
-    border-radius: 7px;
-    font-size: 11px;
-    color: #606978;
-    cursor: pointer;
-    outline: none;
+.ad-account summary::-webkit-details-marker {
+  display: none;
 }
 
-.card-header select:focus {
-    border-color: #2563eb;
+.ad-account strong {
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-
-/* =========================================
-   BAR CHART
-========================================= */
-
-.bar-chart {
-    height: 260px;
-    display: flex;
-    padding-top: 5px;
+.ad-account summary span,
+.ad-account img {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: #e7f2fd;
+  color: #1677c8;
+  object-fit: cover;
 }
 
-.chart-y-axis {
-    width: 38px;
-    height: 220px;
-    display: flex;
+.ad-account > div {
+  width: 150px;
+}
+
+.ad-dashboard .ad-message,
+.ad-dashboard .ad-error {
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border-radius: 10px;
+}
+
+.ad-dashboard .ad-message {
+  background: #edf6ff;
+  color: #173b63;
+}
+
+.ad-dashboard .ad-error {
+  background: #fff3f3;
+  color: #9c2635;
+}
+
+.ad-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ad-stat,
+.ad-panel {
+  min-width: 0;
+  border: 1px solid #e4ebf3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px #173b630a;
+}
+
+.ad-stat {
+  display: flex;
+  gap: 14px;
+  padding: 20px;
+}
+
+.ad-stat > div {
+  min-width: 0;
+}
+
+.ad-stat-icon {
+  display: grid;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf6ff;
+  color: #1677c8;
+}
+
+.ad-stat p {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ad-stat strong {
+  display: block;
+  margin: 5px 0;
+  font-size: 27px;
+  line-height: 1.1;
+}
+
+.ad-stat small {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ad-panel {
+  margin-bottom: 20px;
+  padding: 24px;
+}
+
+.ad-panel-heading {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.ad-panel-heading > div {
+  min-width: 0;
+}
+
+.ad-panel-heading p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.ad-panel-heading > a {
+  flex-shrink: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ad-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.ad-actions a {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2edf8;
+  border-radius: 10px;
+  background: #f5f9fe;
+  font-size: 13px;
+}
+
+.ad-actions a svg {
+  flex-shrink: 0;
+}
+
+.ad-actions a:hover {
+  border-color: #c9e2f8;
+  background: #e9f4ff;
+  text-decoration: none;
+}
+
+.ad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ad-grid .ad-panel {
+  margin: 0;
+}
+
+.ad-wide {
+  grid-column: 1 / -1;
+}
+
+.ad-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ad-filters label,
+.ad-period {
+  display: grid;
+  gap: 6px;
+  color: #5d7087;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ad-filters label:first-child {
+  min-width: 180px;
+  flex: 1;
+}
+
+.ad-filters input,
+.ad-filters select,
+.ad-period select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #173b63;
+}
+
+.ad-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ad-dashboard table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.ad-dashboard th {
+  background: #f8fafc;
+  color: #718198;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ad-dashboard td,
+.ad-dashboard th {
+  padding: 12px 10px;
+  border-bottom: 1px solid #edf2f7;
+  vertical-align: middle;
+}
+
+.ad-dashboard td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.ad-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ad-badge {
+  display: inline-block;
+  margin: 2px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #edf3fa;
+  color: #486580;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ad-status-available {
+  background: #e7f7ee;
+  color: #147c52;
+}
+
+.ad-status-low-stock {
+  background: #fff1df;
+  color: #a55305;
+}
+
+.ad-status-out-of-stock,
+.ad-status-expired {
+  background: #ffeaed;
+  color: #b52e3e;
+}
+
+.ad-status-near-expiration {
+  background: #fff8cc;
+  color: #846600;
+}
+
+.ad-empty,
+.ad-note {
+  padding: 13px 0;
+  font-size: 13px;
+}
+
+.ad-note {
+  font-size: 12px;
+}
+
+.ad-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.ad-pagination button,
+.ad-modal button {
+  padding: 7px 10px;
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #173b63;
+}
+
+.ad-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ad-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+  gap: 25px;
+}
+
+.ad-chart-grid > div {
+  min-width: 0;
+}
+
+.ad-chart {
+  width: 100%;
+  height: 260px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.ad-type-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-type-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf2f7;
+  font-size: 13px;
+}
+
+.ad-list article {
+  padding: 12px 0;
+  border-bottom: 1px solid #edf2f7;
+  font-size: 13px;
+}
+
+.ad-list article:last-child {
+  border-bottom: 0;
+}
+
+.ad-list small {
+  display: block;
+  margin-top: 5px;
+}
+
+.ad-list p {
+  margin-top: 5px;
+}
+
+.ad-modal-overlay {
+  position: fixed;
+  z-index: 1500;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #102a4380;
+}
+
+.ad-modal {
+  width: min(500px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ad-modal dl {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ad-modal dt {
+  color: #64748b;
+}
+
+.ad-modal dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ad-dashboard .ad-button {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #1677c8;
+  color: #fff;
+}
+
+@media (max-width: 1050px) {
+  .ad-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ad-notifications {
+    right: auto;
+    left: 0;
+    width: min(340px, 100%);
+  }
+}
+
+@media (max-width: 700px) {
+  .ad-header {
     flex-direction: column;
-    justify-content: space-between;
-    padding-bottom: 2px;
+  }
+
+  .ad-header-actions {
+    align-self: stretch;
+    justify-content: flex-start;
+  }
+
+  .ad-grid,
+  .ad-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-wide {
+    grid-column: auto;
+  }
+
+  .ad-panel {
+    padding: 18px;
+  }
+
+  .ad-panel-heading {
+    flex-wrap: wrap;
+  }
 }
 
-.chart-y-axis span {
-    font-size: 9px;
-    color: #a2a9b5;
-}
+@media (max-width: 420px) {
+  .ad-stats {
+    grid-template-columns: 1fr;
+  }
 
-.chart-content {
-    position: relative;
-    flex: 1;
-    height: 220px;
-    border-bottom: 1px solid #e9edf2;
-}
-
-.chart-grid-line {
-    position: relative;
-    height: 25%;
-    border-top: 1px dashed #edf0f3;
-}
-
-.chart-bars {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-around;
-    padding: 0 12px;
-}
-
-.chart-bar-item {
-    position: relative;
-    width: 38px;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.chart-bar {
-    width: 24px;
-    min-height: 18px;
-    background: #b9d0ff;
-    border-radius: 6px 6px 0 0;
-    transition: all 0.25s ease;
-}
-
-.chart-bar:hover {
-    background: #8fb2ff;
-}
-
-.chart-bar.current {
-    background: #2563eb;
-}
-
-.chart-bar.current:hover {
-    background: #1d4ed8;
-}
-
-.chart-bar-item span {
-    font-size: 9px;
-    color: #9299a8;
-}
-
-
-/* =========================================
-   PATIENT SUMMARY
-========================================= */
-
-.patient-donut-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 0 22px;
-}
-
-.patient-donut {
-    width: 155px;
-    height: 155px;
-    border-radius: 50%;
-    background: conic-gradient(
-        #2563eb 0 65%,
-        #dbe7ff 65% 100%
-    );
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-}
-
-.patient-donut::after {
-    content: "";
-    position: absolute;
-    width: 112px;
-    height: 112px;
-    border-radius: 50%;
-    background: #ffffff;
-}
-
-.donut-center {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.donut-center strong {
-    font-size: 22px;
-    color: #172033;
-}
-
-.donut-center span {
-    margin-top: 2px;
-    font-size: 10px;
-    color: #9299a8;
-}
-
-.patient-legend {
-    border-top: 1px solid #eef0f3;
-    padding-top: 15px;
-}
-
-.legend-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    font-size: 11px;
-    color: #687182;
-}
-
-.legend-row:last-child {
-    margin-bottom: 0;
-}
-
-.legend-row > div {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.legend-row strong {
-    color: #303848;
-    font-size: 11px;
-}
-
-.legend-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.legend-dot.new {
-    background: #2563eb;
-}
-
-.legend-dot.existing {
-    background: #dbe7ff;
-}
-
-
-/* =========================================
-   BOTTOM GRID
-========================================= */
-
-.bottom-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 20px;
-}
-
-
-/* =========================================
-   APPOINTMENTS TABLE
-========================================= */
-
-.appointments-card {
-    overflow: hidden;
-}
-
-.table-container {
+  .ad-filters label {
     width: 100%;
-    overflow-x: auto;
+  }
+
+  .ad-modal dl {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .ad-modal dd {
+    margin-bottom: 8px;
+  }
 }
-
-table {
-    width: 100%;
-    min-width: 620px;
-    border-collapse: collapse;
-}
-
-th {
-    text-align: left;
-    padding: 11px 8px;
-    font-size: 10px;
-    color: #9aa1ae;
-    font-weight: 600;
-    border-bottom: 1px solid #edf0f3;
-    white-space: nowrap;
-}
-
-td {
-    padding: 13px 8px;
-    border-bottom: 1px solid #f0f2f5;
-    font-size: 11px;
-    color: #667080;
-    white-space: nowrap;
-}
-
-tbody tr {
-    transition: background 0.2s ease;
-}
-
-tbody tr:hover {
-    background: #fafcff;
-}
-
-tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.patient-name {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: #303848;
-    font-weight: 600;
-}
-
-.table-avatar {
-    width: 31px;
-    height: 31px;
-    border-radius: 50%;
-    background: #f0f4fb;
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 9px;
-    font-weight: 700;
-}
-
-.status {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 9px;
-    border-radius: 20px;
-    font-size: 9px;
-    font-weight: 600;
-}
-
-.status.completed {
-    color: #15803d;
-    background: #eaf8ef;
-}
-
-.status.pending {
-    color: #b45309;
-    background: #fff6e6;
-}
-
-.status.confirmed {
-    color: #2563eb;
-    background: #eaf1ff;
-}
-
-
-/* =========================================
-   VIEW ALL BUTTON
-========================================= */
-
-.view-btn {
-    border: none;
-    background: transparent;
-    color: #2563eb;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    cursor: pointer;
-    font-weight: 600;
-    padding: 5px;
-    border-radius: 5px;
-    transition: 0.2s ease;
-}
-
-.view-btn:hover {
-    background: #eaf1ff;
-}
-
-
-/* =========================================
-   QUICK ACTIONS
-========================================= */
-
-.quick-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.quick-action {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 11px;
-    border: 1px solid #edf0f3;
-    background: #ffffff;
-    border-radius: 9px;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.2s ease;
-}
-
-.quick-action:hover {
-    border-color: #cbdcff;
-    background: #fafcff;
-    transform: translateX(2px);
-}
-
-.quick-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.quick-icon.blue {
-    background: #eaf1ff;
-    color: #2563eb;
-}
-
-.quick-icon.green {
-    background: #eafaf1;
-    color: #16a34a;
-}
-
-.quick-icon.purple {
-    background: #f3edff;
-    color: #7c3aed;
-}
-
-.quick-icon.orange {
-    background: #fff4e8;
-    color: #ea580c;
-}
-
-.quick-action > div {
-    flex: 1;
-    min-width: 0;
-}
-
-.quick-action strong {
-    display: block;
-    font-size: 11px;
-    color: #303848;
-    margin-bottom: 2px;
-}
-
-.quick-action small {
-    display: block;
-    font-size: 9px;
-    color: #9299a8;
-}
-
-.quick-action > svg {
-    flex-shrink: 0;
-    color: #b1b7c2;
-    transition: 0.2s ease;
-}
-
-.quick-action:hover > svg {
-    color: #2563eb;
-    transform: translateX(2px);
-}
-
-
-/* =========================================
-   RESPONSIVE - TABLET
-========================================= */
-
-@media (max-width: 1100px) {
-
-    .admin-dashboard {
-        padding: 25px;
-    }
-
-    .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .dashboard-grid,
-    .bottom-grid {
-        grid-template-columns: 1fr;
-    }
-
-}
-
-
-/* =========================================
-   RESPONSIVE - MOBILE
-========================================= */
-
-@media (max-width: 768px) {
-
-    .admin-dashboard {
-        padding: 20px;
-    }
-
-    .dashboard-page-header {
-        margin-bottom: 22px;
-    }
-
-    .dashboard-page-header h1 {
-        font-size: 23px;
-    }
-
-    .stats-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .stat-card {
-        min-height: auto;
-    }
-
-    .dashboard-card {
-        padding: 18px;
-    }
-
-    .card-header {
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .card-header select {
-        width: 100%;
-    }
-
-    .bar-chart {
-        height: 230px;
-    }
-
-    .chart-content,
-    .chart-y-axis {
-        height: 195px;
-    }
-
-    .chart-bars {
-        padding: 0 5px;
-    }
-
-    .chart-bar-item {
-        width: 30px;
-    }
-
-    .chart-bar {
-        width: 20px;
-    }
-
-    .patient-donut {
-        width: 140px;
-        height: 140px;
-    }
-
-    .patient-donut::after {
-        width: 102px;
-        height: 102px;
-    }
-
-}
-
-
-/* =========================================
-   RESPONSIVE - SMALL MOBILE
-========================================= */
-
-@media (max-width: 480px) {
-
-    .admin-dashboard {
-        padding: 15px;
-    }
-
-    .dashboard-page-header h1 {
-        font-size: 21px;
-    }
-
-    .dashboard-page-header p {
-        font-size: 12px;
-    }
-
-    .dashboard-notification {
-        width: 38px;
-        height: 38px;
-    }
-
-    .dashboard-card {
-        padding: 15px;
-        border-radius: 11px;
-    }
-
-    .card-header h3 {
-        font-size: 14px;
-    }
-
-    .card-header p {
-        font-size: 10px;
-    }
-
-    .bar-chart {
-        height: 210px;
-    }
-
-    .chart-content,
-    .chart-y-axis {
-        height: 175px;
-    }
-
-    .chart-y-axis {
-        width: 30px;
-    }
-
-    .chart-y-axis span {
-        font-size: 8px;
-    }
-
-    .chart-bar-item {
-        width: 25px;
-    }
-
-    .chart-bar {
-        width: 17px;
-    }
-
-    .chart-bar-item span {
-        font-size: 8px;
-    }
-
-    .patient-donut {
-        width: 125px;
-        height: 125px;
-    }
-
-    .patient-donut::after {
-        width: 91px;
-        height: 91px;
-    }
-
-    .donut-center strong {
-        font-size: 19px;
-    }
-
-    .table-container {
-        margin-left: -5px;
-        margin-right: -5px;
-        width: calc(100% + 10px);
-    }
-
-}
-

@@ -1,610 +1,173 @@
 import { useEffect, useState } from "react";
-import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { AlertCircle, CheckCircle, Eye, EyeOff, GraduationCap, LockKeyhole, Pencil, Save, UserRound, X } from "lucide-react";
 import { updateProfile } from "firebase/auth";
-import { auth, db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
-import {
-    User,
-    Mail,
-    Phone,
-    MapPin,
-    Calendar,
-    ShieldCheck,
-    Pencil,
-    X,
-    Save,
-} from "lucide-react";
-import "../../styles/Profile.css";
+import { changePassword } from "../../services/authService";
+import { auth } from "../../services/firebase";
+import { getStudentProfile, saveStudentProfile } from "../../services/studentProfileService";
+import { studentPasswordError, validateStudentPassword } from "./studentPassword";
+import "../../styles/StudentProfile.css";
 
-const emptyProfile = {
-    firstName: "",
-    middleName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    birthDate: "",
-    role: "",
-    employeeId: "",
-    status: "",
-    photoURL: "",
-    memberSince: "",
-};
+const emptyPasswords = { current: "", next: "", confirm: "" };
+const editable = ["firstName", "middleName", "lastName", "birthDate", "phone", "address"];
+const display = (value) => value === 0 ? "0" : value || "Not provided";
 
-const formatRole = (role) =>
-    String(role || "")
-        .replace(/[_-]+/g, " ")
-        .replace(/([a-z])([A-Z])/g, "$1 $2")
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
-
-const formatMemberSince = (createdAt) => {
-    const date = createdAt?.toDate ? createdAt.toDate() : null;
-    return date
-        ? date.toLocaleDateString("en-US", { month: "long", year: "numeric" })
-        : "";
-};
-
-const toProfile = (data, authUser) => {
-    const [firstFromName = "", ...restName] = (data.name || authUser?.displayName || "").split(" ");
-    return {
-        firstName: data.firstName ?? firstFromName,
-        middleName: data.middleName ?? "",
-        lastName: data.lastName ?? restName.join(" "),
-        email: authUser?.email || data.email || "",
-        phone: data.phone || data.contact || "",
-        address: data.address || "",
-        birthDate: data.birthDate || "",
-        role: data.role || "",
-        employeeId:
-            data.employeeId || data.patientId || data.studentId || data.idNumber || "",
-        status: data.status || "",
-        photoURL: data.photoURL || authUser?.photoURL || "",
-        memberSince: formatMemberSince(data.createdAt),
-    };
-};
+function ageOf(birthDate, fallback) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate || "")) return fallback;
+  const birth = new Date(`${birthDate}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return fallback;
+  const now = new Date();
+  const age = now.getFullYear() - birth.getFullYear() -
+    (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate()) ? 1 : 0);
+  return age >= 0 ? age : fallback;
+}
 
 function StudentProfile() {
-    const { user } = useAuth() || {};
-    const uid = user?.uid;
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [profile, setProfile] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [passwords, setPasswords] = useState(emptyPasswords);
+  const [visible, setVisible] = useState({});
+  const [notice, setNotice] = useState(null);
 
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isSaving, setIsSaving] = useState(false);
-    const [loadError, setLoadError] = useState("");
-    const [notice, setNotice] = useState(null);
-    const [profile, setProfile] = useState(emptyProfile);
-    const [formData, setFormData] = useState(emptyProfile);
+  useEffect(() => {
+    let active = true;
+    if (!uid) return () => { active = false; };
+    getStudentProfile(uid).then((data) => {
+      if (active) setProfile(data);
+    }).catch((error) => {
+      if (active) setLoadError(error.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [uid, retry]);
 
-    useEffect(() => {
-        if (!uid) return;
-
-        let active = true;
-        getDoc(doc(db, "users", uid))
-            .then((snapshot) => {
-                if (!active) return;
-                if (!snapshot.exists()) {
-                    setLoadError("No profile record was found for your account.");
-                    return;
-                }
-                setProfile(toProfile(snapshot.data(), auth.currentUser));
-            })
-            .catch((error) => {
-                console.error("Load profile error:", error);
-                if (active) setLoadError("Unable to load your profile. Please try again.");
-            })
-            .finally(() => {
-                if (active) setIsLoading(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [uid]);
-
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-
-        setFormData((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
-    };
-
-    const handleEditProfile = () => {
-        setFormData(profile);
-        setShowEditModal(true);
-    };
-
-    const handleCloseModal = () => {
-        setShowEditModal(false);
-    };
-
-    const handleSaveProfile = async (e) => {
-        e.preventDefault();
-        if (isSaving || !uid) return;
-
-        setIsSaving(true);
-        setNotice(null);
-
-        // Only personal fields are written; role, status and IDs are never sent.
-        const updates = {
-            firstName: formData.firstName.trim(),
-            middleName: formData.middleName.trim(),
-            lastName: formData.lastName.trim(),
-            birthDate: formData.birthDate,
-            phone: formData.phone.trim(),
-            contact: formData.phone.trim(),
-            address: formData.address.trim(),
-        };
-
-        try {
-            await updateDoc(doc(db, "users", uid), {
-                ...updates,
-                updatedAt: serverTimestamp(),
-            });
-
-            if (auth.currentUser) {
-                await updateProfile(auth.currentUser, {
-                    displayName: [updates.firstName, updates.middleName, updates.lastName]
-                        .filter(Boolean)
-                        .join(" "),
-                });
-            }
-
-            setProfile((previous) => ({ ...previous, ...updates }));
-            setShowEditModal(false);
-            setNotice({ type: "success", text: "Profile updated successfully." });
-        } catch (error) {
-            console.error("Save profile error:", error);
-            setNotice({
-                type: "error",
-                text:
-                    error.code === "permission-denied"
-                        ? "You do not have permission to update this profile."
-                        : "Unable to save your profile. Please try again.",
-            });
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    if (!uid) {
-        return (
-            <div className="profile-page">
-                <p role="alert">You must be signed in to view your profile.</p>
-            </div>
-        );
+  const beginEdit = () => {
+    const [first = "", ...last] = (profile.name || profile.fullName || "").trim().split(/\s+/);
+    setDraft(Object.fromEntries(editable.map((key) => [key, profile[key] || (key === "phone" ? profile.contact || profile.cellphone : key === "birthDate" ? profile.dateOfBirth : key === "firstName" ? first : key === "lastName" ? last.join(" ") : "") || ""])));
+    setNotice(null);
+    setEditing(true);
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const saved = await saveStudentProfile(uid, draft);
+      setProfile(saved);
+      setEditing(false);
+      try {
+        if (!auth.currentUser || auth.currentUser.uid !== uid) throw new Error("Session changed");
+        await updateProfile(auth.currentUser, { displayName: [saved.firstName, saved.middleName, saved.lastName].filter(Boolean).join(" ") });
+        setNotice({ type: "success", text: "Profile updated successfully." });
+      } catch {
+        setNotice({ type: "error", text: "Your profile was saved, but your account display name could not be updated. Please sign in again and retry." });
+      }
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setSaving(false);
     }
-
-    if (isLoading) {
-        return (
-            <div className="profile-page">
-                <p>Loading profile...</p>
-            </div>
-        );
+  };
+  const cancelPassword = () => {
+    setPasswords(emptyPasswords);
+    setVisible({});
+    setNotice(null);
+  };
+  const submitPassword = async (event) => {
+    event.preventDefault();
+    if (changing) return;
+    const validation = validateStudentPassword(passwords);
+    if (validation) {
+      setNotice({ type: "error", text: validation });
+      return;
     }
-
-    if (loadError) {
-        return (
-            <div className="profile-page">
-                <p role="alert">{loadError}</p>
-            </div>
-        );
+    setChanging(true);
+    setNotice(null);
+    try {
+      await changePassword(passwords.current, passwords.next, uid);
+      setPasswords(emptyPasswords);
+      setVisible({});
+      setNotice({ type: "success", text: "Your password has been successfully updated." });
+    } catch (error) {
+      setNotice({ type: "error", text: studentPasswordError(error) });
+    } finally {
+      setChanging(false);
     }
-
-    return (
-        <div className="profile-page">
-            {notice && (
-                <p
-                    role={notice.type === "error" ? "alert" : "status"}
-                    style={{ color: notice.type === "error" ? "#b91c1c" : "#15803d" }}
-                >
-                    {notice.text}
-                </p>
-            )}
-
-            {/* =================================================
-                PAGE HEADER
-            ================================================= */}
-
-            <div className="profile-page-header">
-                <div>
-                    <h1>My Profile</h1>
-                    <p>
-                        View and manage your personal information
-                    </p>
-                </div>
-
-                <button
-                    className="profile-edit-btn"
-                    onClick={handleEditProfile}
-                >
-                    <Pencil size={17} />
-                    Edit Profile
-                </button>
-            </div>
-
-
-            {/* =================================================
-                PROFILE HERO
-            ================================================= */}
-
-            <div className="profile-hero-card">
-
-                <div className="profile-avatar">
-                    {profile.photoURL ? (
-                        <img
-                            src={profile.photoURL}
-                            alt="Profile"
-                            style={{ width: "100%", height: "100%", borderRadius: "inherit", objectFit: "cover" }}
-                        />
-                    ) : (
-                        <User size={45} />
-                    )}
-                </div>
-
-                <div className="profile-hero-info">
-                    <h2>
-                        {[profile.firstName, profile.middleName, profile.lastName]
-                            .filter(Boolean)
-                            .join(" ")}
-                    </h2>
-
-                    <p>{formatRole(profile.role)}</p>
-
-                    <span className="profile-id">
-                        ID: {profile.employeeId || "N/A"}
-                    </span>
-                </div>
-
-                <div className="profile-status">
-                    <span className="status-dot"></span>
-                    {profile.status
-                        ? `${formatRole(profile.status)} Account`
-                        : "Account"}
-                </div>
-
-            </div>
-
-
-            {/* =================================================
-                PROFILE CONTENT
-            ================================================= */}
-
-            <div className="profile-content-grid">
-
-                {/* =================================================
-                    PERSONAL INFORMATION
-                ================================================= */}
-
-                <div className="profile-card">
-
-                    <div className="profile-card-header">
-                        <div className="profile-card-icon">
-                            <User size={19} />
-                        </div>
-
-                        <div>
-                            <h3>Personal Information</h3>
-                            <p>Your basic personal details</p>
-                        </div>
-                    </div>
-
-                    <div className="profile-info-grid">
-
-                        <div className="profile-info-item">
-                            <span>First Name</span>
-                            <strong>{profile.firstName}</strong>
-                        </div>
-
-                        <div className="profile-info-item">
-                            <span>Middle Name</span>
-                            <strong>{profile.middleName}</strong>
-                        </div>
-
-                        <div className="profile-info-item">
-                            <span>Last Name</span>
-                            <strong>{profile.lastName}</strong>
-                        </div>
-
-                        <div className="profile-info-item">
-                            <span>Birth Date</span>
-                            <strong>{profile.birthDate}</strong>
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {/* =================================================
-                    CONTACT INFORMATION
-                ================================================= */}
-
-                <div className="profile-card">
-
-                    <div className="profile-card-header">
-                        <div className="profile-card-icon">
-                            <Phone size={19} />
-                        </div>
-
-                        <div>
-                            <h3>Contact Information</h3>
-                            <p>Your contact details</p>
-                        </div>
-                    </div>
-
-                    <div className="profile-contact-list">
-
-                        <div className="profile-contact-item">
-                            <div className="contact-icon">
-                                <Mail size={17} />
-                            </div>
-
-                            <div>
-                                <span>Email Address</span>
-                                <strong>{profile.email}</strong>
-                            </div>
-                        </div>
-
-                        <div className="profile-contact-item">
-                            <div className="contact-icon">
-                                <Phone size={17} />
-                            </div>
-
-                            <div>
-                                <span>Phone Number</span>
-                                <strong>{profile.phone}</strong>
-                            </div>
-                        </div>
-
-                        <div className="profile-contact-item">
-                            <div className="contact-icon">
-                                <MapPin size={17} />
-                            </div>
-
-                            <div>
-                                <span>Address</span>
-                                <strong>{profile.address}</strong>
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {/* =================================================
-                    ACCOUNT INFORMATION
-                ================================================= */}
-
-                <div className="profile-card">
-
-                    <div className="profile-card-header">
-                        <div className="profile-card-icon">
-                            <ShieldCheck size={19} />
-                        </div>
-
-                        <div>
-                            <h3>Account Information</h3>
-                            <p>System account details</p>
-                        </div>
-                    </div>
-
-                    <div className="profile-account-list">
-
-                        <div className="account-row">
-                            <span>Student ID</span>
-                            <strong>{profile.employeeId || "N/A"}</strong>
-                        </div>
-
-                        <div className="account-row">
-                            <span>Role</span>
-                            <strong>{formatRole(profile.role)}</strong>
-                        </div>
-
-                        <div className="account-row">
-                            <span>Account Status</span>
-
-                            <span className="account-active">
-                                {formatRole(profile.status) || "N/A"}
-                            </span>
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                {/* =================================================
-                    QUICK DETAILS
-                ================================================= */}
-
-                <div className="profile-card">
-
-                    <div className="profile-card-header">
-                        <div className="profile-card-icon">
-                            <Calendar size={19} />
-                        </div>
-
-                        <div>
-                            <h3>Profile Details</h3>
-                            <p>Additional account information</p>
-                        </div>
-                    </div>
-
-                    <div className="profile-detail-box">
-
-                        <div>
-                            <span>Member Since</span>
-                            <strong>{profile.memberSince || "N/A"}</strong>
-                        </div>
-
-                        <div>
-                            <span>Account Type</span>
-                            <strong>{formatRole(profile.role)}</strong>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            {/* =================================================
-                EDIT PROFILE MODAL
-            ================================================= */}
-
-            {showEditModal && (
-                <div
-                    className="profile-modal-overlay"
-                    onClick={handleCloseModal}
-                >
-
-                    <div
-                        className="profile-modal"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-
-                        <div className="profile-modal-header">
-
-                            <div>
-                                <h2>Edit Profile</h2>
-                                <p>
-                                    Update your personal information
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="profile-modal-close"
-                                onClick={handleCloseModal}
-                            >
-                                <X size={19} />
-                            </button>
-
-                        </div>
-
-
-                        <form onSubmit={handleSaveProfile}>
-
-                            <div className="profile-form-grid">
-
-                                <div className="profile-form-group">
-                                    <label>First Name</label>
-
-                                    <input
-                                        type="text"
-                                        name="firstName"
-                                        value={formData.firstName}
-                                        onChange={handleInputChange}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="profile-form-group">
-                                    <label>Middle Name</label>
-
-                                    <input
-                                        type="text"
-                                        name="middleName"
-                                        value={formData.middleName}
-                                        onChange={handleInputChange}
-                                    />
-                                </div>
-
-                                <div className="profile-form-group">
-                                    <label>Last Name</label>
-
-                                    <input
-                                        type="text"
-                                        name="lastName"
-                                        value={formData.lastName}
-                                        onChange={handleInputChange}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="profile-form-group">
-                                    <label>Birth Date</label>
-
-                                    <input
-                                        type="date"
-                                        name="birthDate"
-                                        value={formData.birthDate}
-                                        onChange={handleInputChange}
-                                    />
-                                </div>
-
-                                <div className="profile-form-group full">
-                                    <label>Email Address</label>
-
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={formData.email}
-                                        readOnly
-                                        disabled
-                                        title="Email changes require re-verification and are not available here"
-                                    />
-                                </div>
-
-                                <div className="profile-form-group">
-                                    <label>Phone Number</label>
-
-                                    <input
-                                        type="text"
-                                        name="phone"
-                                        value={formData.phone}
-                                        onChange={handleInputChange}
-                                    />
-                                </div>
-
-                                <div className="profile-form-group">
-                                    <label>Address</label>
-
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        value={formData.address}
-                                        onChange={handleInputChange}
-                                    />
-                                </div>
-
-                            </div>
-
-
-                            <div className="profile-form-actions">
-
-                                <button
-                                    type="button"
-                                    className="profile-cancel-btn"
-                                    onClick={handleCloseModal}
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className="profile-save-btn"
-                                    disabled={isSaving}
-                                >
-                                    <Save size={17} />
-                                    {isSaving ? "Saving..." : "Save Changes"}
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                    </div>
-
-                </div>
-            )}
-
+  };
+
+  if (!uid) return <div className="student-profile-page" role="alert">Please sign in to view your profile.</div>;
+  if (loading) return <div className="student-profile-page" role="status">Loading your profile...</div>;
+  if (loadError) return <div className="student-profile-page" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(""); setLoading(true); setRetry((value) => value + 1); }}>Retry</button></div>;
+  if (!profile) return null;
+
+  const name = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(" ") || profile.name || profile.fullName;
+  const registered = profile.createdAt ? new Date(profile.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+  const fields = [
+    ["Full Name", name], ["Student ID", profile.studentId || profile.studentNumber],
+    ["Email Address", profile.email], ["Contact Number", profile.phone || profile.contact || profile.cellphone],
+    ["Gender", profile.gender || profile.sex], ["Age", ageOf(profile.birthDate || profile.dateOfBirth, profile.age)],
+    ["Course", profile.course], ["Year Level", profile.yearLevel || profile.yearSection],
+    ["Section", profile.section], ["Account Status", profile.status], ["Date Registered", registered],
+    ["Address", profile.address],
+  ];
+
+  return (
+    <div className="student-profile-page">
+      {notice && <div className={`student-profile-toast ${notice.type}`} role={notice.type === "error" ? "alert" : "status"}>
+        {notice.type === "error" ? <AlertCircle size={20} /> : <CheckCircle size={20} />}
+        <span>{notice.text}</span><button type="button" aria-label="Dismiss notification" onClick={() => setNotice(null)}><X size={18} /></button>
+      </div>}
+      <header className="student-profile-heading">
+        <div><h1>My Profile</h1><p>Manage your personal information and account security.</p></div>
+        {!editing && <button className="student-profile-primary" type="button" onClick={beginEdit}><Pencil size={17} /> Edit Profile</button>}
+      </header>
+      <section className="student-profile-hero">
+        <div className="student-profile-picture">{profile.photoURL ? <img src={profile.photoURL} alt="Your profile" /> : <UserRound size={40} />}</div>
+        <div><h2>{display(name)}</h2><p>Student</p><span>Student ID: {display(profile.studentId || profile.studentNumber)}</span></div>
+        <span className="student-profile-status">{display(profile.status)}</span>
+      </section>
+
+      {editing ? <form className="student-profile-card" onSubmit={save}>
+        <h2><Pencil size={20} /> Edit personal information</h2>
+        <p>Student ID, email, role and academic details are managed by the clinic.</p>
+        <div className="student-profile-form-grid">
+          {[["firstName", "First Name", "text"], ["middleName", "Middle Name", "text"], ["lastName", "Last Name", "text"],
+            ["birthDate", "Birth Date", "date"], ["phone", "Contact Number", "tel"], ["address", "Address", "text"]].map(([key, label, type]) =>
+            <label key={key}>{label}<input type={type} required={key === "firstName" || key === "lastName"} maxLength={key === "address" ? 300 : 100} value={draft[key]} onChange={(event) => setDraft((old) => ({ ...old, [key]: event.target.value }))} /></label>)}
         </div>
-    );
+        <div className="student-profile-actions"><button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button><button type="submit" className="student-profile-primary" disabled={saving}><Save size={17} />{saving ? "Saving..." : "Save Changes"}</button></div>
+      </form> : <section className="student-profile-card">
+        <h2><GraduationCap size={21} /> Personal &amp; Account Information</h2>
+        <p>Your registered student details.</p>
+        <dl className="student-profile-details">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl>
+      </section>}
+
+      <section className="student-profile-card">
+        <h2><LockKeyhole size={20} /> Change Password</h2>
+        <p>Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.</p>
+        <form onSubmit={submitPassword} noValidate>
+          <div className="student-profile-form-grid">
+            {[["current", "Current Password", "current-password"], ["next", "New Password", "new-password"], ["confirm", "Confirm New Password", "new-password"]].map(([key, label, autoComplete]) =>
+              <label key={key}>{label}<span className="student-profile-password-input">
+                <input type={visible[key] ? "text" : "password"} autoComplete={autoComplete} value={passwords[key]} disabled={changing} onChange={(event) => setPasswords((old) => ({ ...old, [key]: event.target.value }))} />
+                <button type="button" aria-label={`${visible[key] ? "Hide" : "Show"} ${label.toLowerCase()}`} aria-pressed={!!visible[key]} onClick={() => setVisible((old) => ({ ...old, [key]: !old[key] }))}>{visible[key] ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+              </span></label>)}
+          </div>
+          <div className="student-profile-actions"><button type="button" disabled={changing} onClick={cancelPassword}>Cancel</button><button className="student-profile-primary" type="submit" disabled={changing}>{changing ? "Changing..." : "Change Password"}</button></div>
+        </form>
+      </section>
+    </div>
+  );
 }
 
 export default StudentProfile;

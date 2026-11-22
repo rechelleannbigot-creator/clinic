@@ -1,471 +1,156 @@
-
 import { useEffect, useState } from "react";
-import {
-    User,
-    HeartPulse,
-    Hospital,
-    Save,
-    CheckCircle,
-    AlertCircle,
-    ShieldCheck,
-} from "lucide-react";
-
+import { HeartPulse, Pencil, QrCode, Save, ShieldCheck, UserRound } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
 import { useAuth } from "../../context/AuthContext";
+import { getStudentMedicalProfile, saveStudentMedicalProfile } from "../../services/studentProfileService";
 import "../../styles/MedicalProfile.css";
 
-const emptyProfile = {
-    firstName: "",
-    middleName: "",
-    lastName: "",
-    studentId: "",
-    yearSection: "",
-    sex: "",
-    dateOfBirth: "",
-    age: "",
-    address: "",
-    cellphone: "",
-    contactPerson: "",
-    nationality: "",
-    religion: "",
-    height: "",
-    weight: "",
-    bloodType: "",
-    hasAllergy: "",
-    allergyFood: "",
-    allergyMedicine: "",
-    allergyOther: "",
-    immunized: "",
-    hepatitisA: "",
-    hepatitisB: "",
-    typhoid: "",
-    rabies: "",
-    influenza: "",
-    chickenpoxVaccine: "",
-    measlesVaccine: "",
-    cholera: "",
-    dpt: "",
-    opv: "",
-    measles: "",
-    mumps: "",
-    hepatitisAHistory: "",
-    hepatitisBHistory: "",
-    typhoidFever: "",
-    chickenPox: "",
-    bronchitis: "",
-    pneumonia: "",
-    asthma: "",
-    otherDisease: "",
-    hospitalized: "",
-    lastHospitalized: "",
-    hospitalizationCause: "",
-    medicationTaken: "",
-    hospitalConfined: "",
-    operation: "",
-    operationAge: "",
-    operationCause: "",
-    operationHospital: "",
-    cardiacDisease: "",
-    hypertension: "",
-    diabetes: "",
-    tuberculosis: "",
-    familyAsthma: "",
-};
+const personalFields = [
+  ["firstName", "First name", "text"], ["middleName", "Middle name", "text"],
+  ["lastName", "Last name", "text"], ["birthDate", "Date of birth", "date"],
+  ["gender", "Gender", "text"], ["phone", "Contact number", "tel"],
+  ["course", "Course", "text"], ["yearLevel", "Year level", "text"],
+  ["section", "Section", "text"], ["address", "Address", "text"],
+];
+const medicalFields = [
+  ["bloodType", "Blood type", "select"], ["height", "Height (cm)", "number"], ["weight", "Weight (kg)", "number"],
+  ["allergies", "Known allergies", "list"], ["conditions", "Existing medical conditions", "list"],
+  ["medications", "Current medications", "list"], ["surgeries", "Previous surgeries", "list"],
+];
+const emergencyFields = [
+  ["emergencyName", "Emergency contact person", "text"], ["emergencyPhone", "Emergency contact number", "tel"],
+  ["emergencyRelationship", "Relationship", "text"],
+];
+const lists = ["allergies", "conditions", "medications", "surgeries"];
+
+function makeDraft(profile) {
+  const personal = Object.fromEntries(personalFields.map(([key]) => [key, profile[key] || ""]));
+  const medical = Object.fromEntries([...medicalFields, ...emergencyFields].map(([key]) => {
+    const value = profile.medical?.[key];
+    return [key, lists.includes(key) ? (Array.isArray(value) ? value.join("\n") : value || "") : value || ""];
+  }));
+  return { ...personal, medical };
+}
+
+function ageOf(value) {
+  if (!value) return "";
+  const birth = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return "";
+  const today = new Date();
+  const age = today.getFullYear() - birth.getFullYear() - (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate()) ? 1 : 0);
+  return age >= 0 ? age : "";
+}
 
 function MedicalProfile() {
-    const { user } = useAuth();
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [profile, setProfile] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [retry, setRetry] = useState(0);
+  const dirty = Boolean(draft && profile && JSON.stringify(draft) !== JSON.stringify(makeDraft(profile)));
 
-    const [formData, setFormData] = useState(emptyProfile);
-    const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!uid) return () => { active = false; };
+    getStudentMedicalProfile(uid).then((data) => {
+      if (active) { setProfile(data); setError(""); }
+    }).catch((failure) => { if (active) setError(failure.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [uid, retry]);
 
-    // Load personal information from the logged-in account only.
-    useEffect(() => {
-        if (!user) return;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
-        const fullName = user.name || user.fullName || "";
-        const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
-
-        setFormData((previous) => ({
-            ...previous,
-            firstName: user.firstName || nameParts[0] || "",
-            middleName: user.middleName || "",
-            lastName:
-                user.lastName ||
-                (nameParts.length > 1 ? nameParts.slice(1).join(" ") : ""),
-            studentId: user.studentId || user.studentNumber || user.id || "",
-            yearSection: user.yearSection || user.courseYearSection || "",
-            sex: user.sex || user.gender || "",
-            dateOfBirth: user.dateOfBirth || "",
-            age: user.age ? String(user.age) : "",
-            address: user.address || "",
-            cellphone: user.cellphone || user.phone || "",
-            contactPerson: user.contactPerson || "",
-            nationality: user.nationality || "",
-            religion: user.religion || "",
-            height: user.height || "",
-            weight: user.weight || "",
-            bloodType: user.bloodType || "",
-        }));
-    }, [user]);
-
-    const handleChange = (event) => {
-        const { name, value } = event.target;
-
-        setFormData((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
-
-        setSaved(false);
-    };
-
-    const handleCheckbox = (event) => {
-        const { name, checked } = event.target;
-
-        setFormData((previous) => ({
-            ...previous,
-            [name]: checked ? "Yes" : "",
-        }));
-
-        setSaved(false);
-    };
-
-    const handleSave = (event) => {
-        event.preventDefault();
-
-        // This currently saves changes to component state only.
-        // Connect this handler to your backend to permanently save records.
-        setSaved(true);
-
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth",
-        });
-    };
-
-    if (!user) {
-        return (
-            <div className="student-medical-profile-page">
-                <div className="medical-card">
-                    <AlertCircle size={28} />
-                    <h2>Sign in required</h2>
-                    <p>
-                        Please sign in with your student account to view
-                        your medical profile.
-                    </p>
-                </div>
-            </div>
-        );
+  const cancel = () => {
+    if (dirty && !window.confirm("Discard your unsaved changes?")) return;
+    setDraft(null);
+    setError("");
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const medical = Object.fromEntries(Object.entries(draft.medical).map(([key, value]) => [key, lists.includes(key) ? value.split("\n").map((item) => item.trim()).filter(Boolean) : value]));
+    try {
+      await saveStudentMedicalProfile(uid, { ...draft, medical });
+    } catch (failure) {
+      setError(failure.message);
+      setSaving(false);
+      return;
     }
+    try {
+      const updated = await getStudentMedicalProfile(uid);
+      setProfile(updated);
+      setDraft(null);
+      setNotice("Your medical profile was saved successfully.");
+    } catch (failure) {
+      setDraft(null);
+      setProfile(null);
+      setError(`Your changes were saved, but the updated profile could not be loaded: ${failure.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    const displayName =
-        [
-            formData.firstName,
-            formData.middleName,
-            formData.lastName,
-        ]
-            .filter(Boolean)
-            .join(" ") ||
-        user.email ||
-        "Student";
+  if (!uid) return <div className="smp-page" role="alert">Please sign in to view your medical profile.</div>;
+  if (loading) return <div className="smp-page" role="status">Loading your medical profile...</div>;
+  if (!profile) return <div className="smp-page" role="alert">{error || "Unable to load your medical profile."} <button type="button" onClick={() => { setLoading(true); setRetry((n) => n + 1); }}>Retry</button></div>;
 
-    return (
-        <div className="student-medical-profile-page">
-            <div className="profile-top-header">
-                <div className="profile-student-info">
-                    <div className="profile-avatar">
-                        <User size={25} />
-                    </div>
+  const data = draft || makeDraft(profile);
+  const completionFields = ["bloodType", "height", "weight", ...lists, ...emergencyFields.map(([key]) => key)];
+  const completed = completionFields.filter((key) => String(data.medical[key]).trim()).length;
+  const percentage = Math.round(completed / completionFields.length * 100);
+  const field = ([key, label, type], medical = false) => {
+    const value = medical ? data.medical[key] : data[key];
+    const onChange = (event) => {
+      const next = event.target.value;
+      setDraft((old) => medical ? { ...old, medical: { ...old.medical, [key]: next } } : { ...old, [key]: next });
+    };
+    return <label className={`smp-field ${type === "list" ? "smp-wide" : ""}`} key={key}>
+      <span>{label}{["firstName", "lastName"].includes(key) && " *"}</span>
+      {type === "list" ? <textarea value={value} onChange={onChange} disabled={!draft || saving} placeholder="One entry per line; enter None if applicable" maxLength={6000} rows={3} />
+        : type === "select" ? <select value={value} onChange={onChange} disabled={!draft || saving}><option value="">Not provided</option>{["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown"].map((item) => <option key={item}>{item}</option>)}</select>
+          : <input type={type} value={value} onChange={onChange} disabled={!draft || saving} required={["firstName", "lastName"].includes(key)} maxLength={key === "address" ? 300 : 100} min={type === "number" ? "0.01" : undefined} max={type === "number" ? "999" : type === "date" ? new Date().toISOString().slice(0, 10) : undefined} step={type === "number" ? "0.01" : undefined} placeholder={type === "tel" ? "e.g. 09123456789" : ""} />}
+      {medical && !String(value).trim() && <small>Not provided</small>}
+    </label>;
+  };
 
-                    <div>
-                        <h1>My Medical Profile</h1>
-                        <p>{displayName}</p>
-                        <small>
-                            Student ID: {formData.studentId || "Not provided"}
-                        </small>
-                    </div>
-                </div>
-
-                <div className="profile-private-note">
-                    <ShieldCheck size={19} />
-                    <span>Personal medical information</span>
-                </div>
-            </div>
-
-            {saved && (
-                <div className="profile-success">
-                    <CheckCircle size={20} />
-                    <div>
-                        <strong>Changes saved in this page.</strong>
-                        <p>
-                            Connect the save action to your backend to
-                            permanently store your medical information.
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            <form onSubmit={handleSave}>
-                <section className="medical-card">
-                    <div className="medical-card-header">
-                        <div className="section-number">I</div>
-                        <div>
-                            <h2>Personal Information</h2>
-                            <p>Your personal and contact details</p>
-                        </div>
-                        <User size={22} />
-                    </div>
-
-                    <div className="medical-form-grid">
-                        <FormInput label="First Name" name="firstName" value={formData.firstName} onChange={handleChange} />
-                        <FormInput label="Middle Name" name="middleName" value={formData.middleName} onChange={handleChange} />
-                        <FormInput label="Last Name" name="lastName" value={formData.lastName} onChange={handleChange} />
-                        <FormInput label="Student ID" name="studentId" value={formData.studentId} onChange={handleChange} />
-                        <FormInput label="Course / Year & Section" name="yearSection" value={formData.yearSection} onChange={handleChange} />
-                        <FormSelect label="Sex" name="sex" value={formData.sex} onChange={handleChange} options={["Male", "Female", "Prefer not to say"]} />
-                        <FormInput label="Date of Birth" name="dateOfBirth" type="date" value={formData.dateOfBirth} onChange={handleChange} />
-                        <FormInput label="Age" name="age" type="number" value={formData.age} onChange={handleChange} />
-                        <FormInput label="Nationality" name="nationality" value={formData.nationality} onChange={handleChange} />
-                        <FormInput label="Religion" name="religion" value={formData.religion} onChange={handleChange} />
-                        <FormInput label="Height" name="height" value={formData.height} onChange={handleChange} placeholder="e.g. 170 cm" />
-                        <FormInput label="Weight" name="weight" value={formData.weight} onChange={handleChange} placeholder="e.g. 65 kg" />
-                        <FormSelect label="Blood Type" name="bloodType" value={formData.bloodType} onChange={handleChange} options={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown"]} />
-                        <FormInput label="Cellphone Number" name="cellphone" value={formData.cellphone} onChange={handleChange} />
-                        <FormInput label="Person to Contact in an Emergency" name="contactPerson" value={formData.contactPerson} onChange={handleChange} full />
-                        <FormInput label="Current Address" name="address" value={formData.address} onChange={handleChange} full />
-                    </div>
-                </section>
-
-                <section className="medical-card">
-                    <div className="medical-card-header">
-                        <div className="section-number">II</div>
-                        <div>
-                            <h2>Medical History</h2>
-                            <p>Allergies, immunizations, and previous diseases</p>
-                        </div>
-                        <HeartPulse size={22} />
-                    </div>
-
-                    <Subsection title="History of Allergy">
-                        <RadioGroup
-                            label="Do you have any known allergies?"
-                            name="hasAllergy"
-                            value={formData.hasAllergy}
-                            onChange={handleChange}
-                            options={["Yes", "No"]}
-                        />
-                        <div className="medical-form-grid">
-                            <FormInput label="Food Allergies" name="allergyFood" value={formData.allergyFood} onChange={handleChange} />
-                            <FormInput label="Medicine Allergies" name="allergyMedicine" value={formData.allergyMedicine} onChange={handleChange} />
-                            <FormInput label="Other Allergies" name="allergyOther" value={formData.allergyOther} onChange={handleChange} />
-                        </div>
-                    </Subsection>
-
-                    <Subsection title="Immunization">
-                        <RadioGroup
-                            label="Have you been immunized?"
-                            name="immunized"
-                            value={formData.immunized}
-                            onChange={handleChange}
-                            options={["Yes", "No"]}
-                        />
-                        <CheckboxGrid
-                            values={formData}
-                            onChange={handleCheckbox}
-                            items={[
-                                ["Hepatitis A", "hepatitisA"],
-                                ["Hepatitis B", "hepatitisB"],
-                                ["Typhoid", "typhoid"],
-                                ["Rabies", "rabies"],
-                                ["Influenza", "influenza"],
-                                ["Chicken Pox Vaccine", "chickenpoxVaccine"],
-                                ["Measles Vaccine", "measlesVaccine"],
-                                ["Cholera", "cholera"],
-                                ["DPT", "dpt"],
-                                ["OPV", "opv"],
-                            ]}
-                        />
-                    </Subsection>
-
-                    <Subsection title="Previous Diseases">
-                        <CheckboxGrid
-                            values={formData}
-                            onChange={handleCheckbox}
-                            items={[
-                                ["Measles", "measles"],
-                                ["Mumps", "mumps"],
-                                ["Hepatitis A", "hepatitisAHistory"],
-                                ["Hepatitis B", "hepatitisBHistory"],
-                                ["Typhoid Fever", "typhoidFever"],
-                                ["Chicken Pox", "chickenPox"],
-                                ["Bronchitis", "bronchitis"],
-                                ["Pneumonia", "pneumonia"],
-                                ["Asthma", "asthma"],
-                            ]}
-                        />
-                        <FormInput label="Other Diseases" name="otherDisease" value={formData.otherDisease} onChange={handleChange} full />
-                    </Subsection>
-                </section>
-
-                <section className="medical-card">
-                    <div className="medical-card-header">
-                        <div className="section-number">III</div>
-                        <div>
-                            <h2>Hospitalization & Operations</h2>
-                            <p>Previous hospital stays and operations</p>
-                        </div>
-                        <Hospital size={22} />
-                    </div>
-
-                    <Subsection title="Hospitalization">
-                        <RadioGroup
-                            label="Have you ever been hospitalized?"
-                            name="hospitalized"
-                            value={formData.hospitalized}
-                            onChange={handleChange}
-                            options={["Yes", "No"]}
-                        />
-                        <div className="medical-form-grid">
-                            <FormInput label="Date Last Hospitalized" name="lastHospitalized" type="date" value={formData.lastHospitalized} onChange={handleChange} />
-                            <FormInput label="Cause of Hospitalization" name="hospitalizationCause" value={formData.hospitalizationCause} onChange={handleChange} />
-                            <FormInput label="Medication Taken" name="medicationTaken" value={formData.medicationTaken} onChange={handleChange} />
-                            <FormInput label="Hospital Name" name="hospitalConfined" value={formData.hospitalConfined} onChange={handleChange} />
-                        </div>
-                    </Subsection>
-
-                    <Subsection title="Previous Operations">
-                        <div className="medical-form-grid">
-                            <FormSelect label="Have you undergone an operation?" name="operation" value={formData.operation} onChange={handleChange} options={["Yes", "No"]} />
-                            <FormInput label="Age at Operation" name="operationAge" type="number" value={formData.operationAge} onChange={handleChange} />
-                            <FormInput label="Cause of Operation" name="operationCause" value={formData.operationCause} onChange={handleChange} />
-                            <FormInput label="Hospital Name" name="operationHospital" value={formData.operationHospital} onChange={handleChange} />
-                        </div>
-                    </Subsection>
-                </section>
-
-                <section className="medical-card">
-                    <div className="medical-card-header">
-                        <div className="section-number">IV</div>
-                        <div>
-                            <h2>Family Medical History</h2>
-                            <p>Medical conditions reported in your family</p>
-                        </div>
-                        <HeartPulse size={22} />
-                    </div>
-
-                    <CheckboxGrid
-                        values={formData}
-                        onChange={handleCheckbox}
-                        items={[
-                            ["Cardiac Disease", "cardiacDisease"],
-                            ["Hypertension", "hypertension"],
-                            ["Diabetes", "diabetes"],
-                            ["Tuberculosis", "tuberculosis"],
-                            ["Asthma", "familyAsthma"],
-                        ]}
-                    />
-                </section>
-
-                <div className="medical-form-actions">
-                    <button type="submit" className="save-profile-button">
-                        <Save size={18} />
-                        Save Medical Profile
-                    </button>
-                </div>
-            </form>
-        </div>
-    );
-}
-
-function FormInput({
-    label,
-    name,
-    value,
-    onChange,
-    type = "text",
-    placeholder = "",
-    full = false,
-}) {
-    return (
-        <div className={`medical-form-group ${full ? "full" : ""}`}>
-            <label htmlFor={name}>{label}</label>
-            <input
-                id={name}
-                name={name}
-                type={type}
-                value={value || ""}
-                onChange={onChange}
-                placeholder={placeholder}
-            />
-        </div>
-    );
-}
-
-function FormSelect({ label, name, value, onChange, options }) {
-    return (
-        <div className="medical-form-group">
-            <label htmlFor={name}>{label}</label>
-            <select
-                id={name}
-                name={name}
-                value={value || ""}
-                onChange={onChange}
-            >
-                <option value="">Select</option>
-                {options.map((option) => (
-                    <option value={option} key={option}>
-                        {option}
-                    </option>
-                ))}
-            </select>
-        </div>
-    );
-}
-
-function Subsection({ title, children }) {
-    return (
-        <div className="medical-subsection">
-            <h3>{title}</h3>
-            {children}
-        </div>
-    );
-}
-
-function RadioGroup({ label, name, value, onChange, options }) {
-    return (
-        <div className="radio-group">
-            <span className="question-label">{label}</span>
-            {options.map((option) => (
-                <label key={option}>
-                    <input
-                        type="radio"
-                        name={name}
-                        value={option}
-                        checked={value === option}
-                        onChange={onChange}
-                    />
-                    {option}
-                </label>
-            ))}
-        </div>
-    );
-}
-
-function CheckboxGrid({ values, onChange, items }) {
-    return (
-        <div className="checkbox-grid">
-            {items.map(([label, name]) => (
-                <label className="check-box" key={name}>
-                    <input
-                        type="checkbox"
-                        name={name}
-                        checked={values[name] === "Yes"}
-                        onChange={onChange}
-                    />
-                    {label}
-                </label>
-            ))}
-        </div>
-    );
+  return <div className="smp-page">
+    <header className="smp-heading"><div><h1>My Medical Profile</h1><p><ShieldCheck size={16} /> Personal medical information</p></div>
+      {!draft && <button className="smp-primary" type="button" onClick={() => { setDraft(makeDraft(profile)); setNotice(""); setError(""); }}><Pencil size={17} /> Edit Profile</button>}
+    </header>
+    {notice && <p className="smp-notice success" role="status">{notice}</p>}
+    {error && <p className="smp-notice error" role="alert">{error}</p>}
+    <div className="smp-notice">Please keep your information accurate and up to date. Enter “None” for medical history where applicable.</div>
+    <section className="smp-card smp-summary">
+      {profile.photoURL ? <img className="smp-avatar" src={profile.photoURL} alt="" /> : <div className="smp-avatar"><UserRound size={32} /></div>}
+      <div><h2>{[profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(" ") || "Student"}</h2><p>Student ID: {profile.studentId || "Not provided"}</p><p>Last updated: {profile.updatedAt ? new Date(profile.updatedAt).toLocaleString() : "Not yet updated"}</p></div>
+      <div className="smp-completion"><strong>{percentage}% medical profile complete</strong><progress max="100" value={percentage} /><small>Complete the highlighted fields, including “None” where applicable.</small></div>
+    </section>
+    <form onSubmit={save}>
+      <section className="smp-card"><h2><UserRound size={21} /> Personal Information</h2><div className="smp-grid">
+        <label className="smp-field"><span>Student ID</span><input value={profile.studentId || "Not provided"} readOnly /></label>
+        {personalFields.map((item) => field(item))}
+        <label className="smp-field"><span>Age</span><input value={ageOf(data.birthDate)} readOnly placeholder="Calculated from date of birth" /></label>
+        <label className="smp-field"><span>Email address</span><input value={profile.email} readOnly /><small>Contact the clinic to change your account email.</small></label>
+      </div></section>
+      <section className="smp-card"><h2><HeartPulse size={21} /> Medical Information</h2><p>For lists, enter one item per line.</p><div className="smp-grid">{medicalFields.map((item) => field(item, true))}</div></section>
+      <section className="smp-card"><h2><HeartPulse size={21} /> Emergency Contact</h2><div className="smp-grid">{emergencyFields.map((item) => field(item, true))}</div></section>
+      <section className="smp-card"><h2><QrCode size={21} /> Identification QR Code</h2><p>This code contains only your patient ID. Clinic staff must sign in to access your record.</p><QRCodeCanvas value={profile.patientId} size={150} level="H" includeMargin /><p>Patient ID: {profile.patientId}</p></section>
+      {draft && <div className="smp-actions"><button type="button" disabled={saving} onClick={cancel}>Cancel</button><button type="submit" className="smp-primary" disabled={saving}><Save size={17} />{saving ? "Saving..." : "Save Changes"}</button></div>}
+    </form>
+  </div>;
 }
 
 export default MedicalProfile;

@@ -214,6 +214,75 @@
   font-size: 10px;
 }
 
+/* Search Bar */
+.student-notification-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #f8fbff;
+  border-bottom: 1px solid #e9eef5;
+}
+
+.student-notification-search-input {
+  flex: 1;
+  padding: 10px 12px;
+  color: #1e293b;
+  background: #ffffff;
+  border: 1px solid #dbe7f4;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.student-notification-search-input:focus {
+  border-color: #1677c8;
+  box-shadow: 0 0 0 3px rgba(22, 119, 200, 0.1);
+}
+
+.student-notification-search svg {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+/* Category Filter */
+.student-notification-categories {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #e9eef5;
+  overflow-x: auto;
+}
+
+.student-notification-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  color: #64748b;
+  background: #f8fbff;
+  border: 1px solid #dbe7f4;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.student-notification-category:hover {
+  color: #1677c8;
+  border-color: #1677c8;
+  background: #f0f7ff;
+}
+
+.student-notification-category.active {
+  color: #ffffff;
+  background: #1677c8;
+  border-color: #1677c8;
+}
+
 /* Notification List */
 .student-notification-list {
   padding: 0 24px;
@@ -250,7 +319,8 @@
   background: #e7f8ef;
 }
 
-.student-notification-item-icon.medical-record {
+.student-notification-item-icon.medical-record,
+.student-notification-item-icon.medical_update {
   color: #7c5ac7;
   background: #f1eaff;
 }
@@ -258,6 +328,24 @@
 .student-notification-item-icon.announcement {
   color: #b7791f;
   background: #fff5dd;
+}
+
+.student-notification-item-icon.consultation-reminder,
+.student-notification-item-icon.consultation_reminder {
+  color: #0369a1;
+  background: #cffafe;
+}
+
+.student-notification-item-icon.clinic-update,
+.student-notification-item-icon.clinic_update {
+  color: #7c3aed;
+  background: #f3e8ff;
+}
+
+.student-notification-item-icon.health-reminder,
+.student-notification-item-icon.health_reminder {
+  color: #be123c;
+  background: #ffe4e6;
 }
 
 .student-notification-item-content {
@@ -319,6 +407,13 @@
   font-size: 10px;
 }
 
+.student-notification-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .student-mark-read-button {
   display: flex;
   align-items: center;
@@ -331,12 +426,103 @@
   border: 1px solid #dbe7f4;
   border-radius: 8px;
   cursor: pointer;
+  transition: all 0.2s;
 }
 
 .student-mark-read-button:hover {
   color: #ffffff;
   background: #1677c8;
   border-color: #1677c8;
+}
+
+.student-delete-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  color: #dc2626;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.student-delete-button:hover:not(:disabled) {
+  color: #ffffff;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.student-delete-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading State */
+.student-notification-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 55px 20px;
+  color: #94a3b8;
+}
+
+.student-notification-loading .spinner {
+  animation: spin 1s linear infinite;
+  color: #1677c8;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-small {
+  animation: spin 1s linear infinite;
+}
+
+/* Error Alert */
+.student-notification-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+.student-notification-alert.error {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.student-notification-alert svg {
+  flex-shrink: 0;
+}
+
+.student-notification-alert-close {
+  margin-left: auto;
+  color: #991b1b;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Empty State */
@@ -392,6 +578,14 @@
     padding: 20px;
   }
 
+  .student-notification-search {
+    padding: 10px 20px;
+  }
+
+  .student-notification-categories {
+    padding: 10px 20px;
+  }
+
   .student-notification-filters {
     padding: 0 15px;
   }
@@ -445,7 +639,7 @@
     flex-wrap: wrap;
   }
 
-  .student-mark-read-button {
+  .student-notification-actions {
     margin-left: auto;
   }
 
@@ -454,6 +648,14 @@
   }
 
   .student-mark-all-button {
+    font-size: 11px;
+  }
+
+  .student-notification-search-input {
+    font-size: 13px;
+  }
+
+  .student-notification-category {
     font-size: 11px;
   }
 }

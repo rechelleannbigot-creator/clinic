@@ -3,6 +3,41 @@
    Clinic Management System
 ========================================= */
 
+.smp-page { max-width: 1400px; margin: auto; padding: 28px; color: #23364b; background: #f4f7fb; }
+.smp-page * { box-sizing: border-box; }
+.smp-heading, .smp-summary, .smp-actions { display: flex; align-items: center; gap: 18px; }
+.smp-heading { justify-content: space-between; margin-bottom: 20px; }
+.smp-heading h1, .smp-card h2 { color: #173b63; margin: 0 0 8px; }
+.smp-heading p, .smp-card p { color: #607387; margin: 6px 0 14px; }
+.smp-heading p, .smp-card h2, .smp-actions button { display: flex; align-items: center; gap: 8px; }
+.smp-card { background: white; border: 1px solid #e3eaf2; border-radius: 14px; box-shadow: 0 4px 18px #173b630d; padding: 24px; margin-bottom: 18px; }
+.smp-summary { flex-wrap: wrap; }
+.smp-summary h2 { margin: 0; }
+.smp-summary p { margin: 5px 0; }
+.smp-avatar { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: #eaf3ff; color: #1677c8; display: grid; place-items: center; }
+.smp-completion { margin-left: auto; display: grid; gap: 8px; min-width: 210px; }
+.smp-completion progress { width: 100%; accent-color: #1677c8; }
+.smp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.smp-field { display: flex; flex-direction: column; gap: 7px; color: #173b63; font-weight: 600; }
+.smp-field input, .smp-field textarea, .smp-field select { width: 100%; padding: 10px 12px; border: 1px solid #ccd9e5; border-radius: 8px; color: #24364b; background: white; font: inherit; font-weight: 400; }
+.smp-field input:disabled, .smp-field textarea:disabled, .smp-field select:disabled, .smp-field input:read-only { color: #34495e; background: #f5f8fb; opacity: 1; }
+.smp-field small, .smp-completion small { color: #82611b; font-weight: 400; }
+.smp-wide { grid-column: span 2; }
+.smp-actions { justify-content: flex-end; margin-bottom: 20px; }
+.smp-page button { border: 1px solid #b7c8d8; background: white; border-radius: 8px; padding: 10px 16px; color: #173b63; cursor: pointer; font: inherit; }
+.smp-page button.smp-primary { background: #1677c8; color: white; border-color: #1677c8; display: inline-flex; gap: 8px; align-items: center; }
+.smp-page button:disabled { opacity: .6; cursor: not-allowed; }
+.smp-notice { padding: 14px 18px; border-radius: 9px; margin-bottom: 18px; color: #173b63; background: #eaf3ff; }
+.smp-notice.success { color: #18603d; background: #e5f7ed; }
+.smp-notice.error { color: #9a2930; background: #fff0f0; }
+@media (max-width: 600px) {
+  .smp-page { padding: 16px; }
+  .smp-heading { align-items: flex-start; flex-direction: column; }
+  .smp-card { padding: 18px; }
+  .smp-wide { grid-column: auto; }
+  .smp-completion { margin-left: 0; width: 100%; }
+}
+
 .student-medical-profile-page {
   width: 100%;
   max-width: 1450px;

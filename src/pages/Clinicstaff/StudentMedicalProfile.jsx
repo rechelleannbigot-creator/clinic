@@ -251,6 +251,22 @@ function StudentMedicalProfile() {
                     </div>
                 )}
 
+                <section className="medical-card">
+                    <div className="medical-card-header"><HeartPulse size={22} /><div><h2>Student-reported medical information</h2><p>Information provided by the student.</p></div></div>
+                    <div className="medical-form-grid">
+                        {[
+                            ["Blood type", "bloodType"], ["Height (cm)", "height"], ["Weight (kg)", "weight"],
+                            ["Known allergies", "allergies"], ["Existing medical conditions", "conditions"],
+                            ["Current medications", "medications"], ["Previous surgeries", "surgeries"],
+                            ["Emergency contact person", "emergencyName"], ["Emergency contact number", "emergencyPhone"],
+                            ["Relationship", "emergencyRelationship"],
+                        ].map(([label, key]) => {
+                            const value = selectedStudent.profile[key];
+                            return <div className="medical-form-group" key={key}><strong>{label}</strong><p>{Array.isArray(value) ? value.join(", ") || "Not provided" : value || "Not provided"}</p></div>;
+                        })}
+                    </div>
+                </section>
+
                 <section className="profile-section">
                     <h2>Consultation Records</h2>
                     {consultationError && <p role="alert">{consultationError}</p>}

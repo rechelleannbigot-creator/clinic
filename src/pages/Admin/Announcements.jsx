@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   Eye,
@@ -25,6 +26,7 @@ import {
 import "../../styles/Announcements.css";
 
 function Announcements() {
+  const [searchParams] = useSearchParams();
   // ===================================
   // STATE MANAGEMENT
   // ===================================
@@ -34,7 +36,7 @@ function Announcements() {
   const [successMessage, setSuccessMessage] = useState("");
   const [filterStatus, setFilterStatus] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(() => searchParams.get("create") === "1");
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -81,7 +83,9 @@ function Announcements() {
   }, [filterStatus]);
 
   useEffect(() => {
-    loadAnnouncements();
+    let active = true;
+    Promise.resolve().then(() => { if (active) loadAnnouncements(); });
+    return () => { active = false; requestRef.current += 1; };
   }, [loadAnnouncements]);
 
   // ===================================
