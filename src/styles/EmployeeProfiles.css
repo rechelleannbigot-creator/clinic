@@ -511,6 +511,63 @@
   gap: 21px;
 }
 
+.employee-medicine-request-entry {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.employee-medicine-request-entry .employee-form-field {
+  flex: 1;
+}
+
+.employee-medicine-quantity-field {
+  flex: 0 0 135px !important;
+}
+
+.employee-medicine-request-quantity {
+  display: block;
+  margin-top: 5px;
+  color: #738195;
+  font-size: 12px;
+}
+
+.employee-medicine-request-list {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.employee-medicine-request-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #edf1f6;
+  border-radius: 8px;
+  color: #34465c;
+  font-size: 13px;
+}
+
+.employee-medicine-request-list time,
+.employee-medicine-request-status {
+  color: #8793a3;
+  font-size: 12px;
+}
+
+.employee-medicine-request-error {
+  margin: 12px 0 0;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.employee-medicine-request-status {
+  margin: 18px 0 0;
+}
+
 .employee-form-field {
   display: flex;
   flex-direction: column;
@@ -644,6 +701,17 @@
 
   .employee-form-actions {
     flex-direction: column-reverse;
+  }
+
+  .employee-medicine-request-entry,
+  .employee-medicine-request-list li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .employee-medicine-request-entry button {
+    width: 100%;
+    min-height: 44px;
   }
 
   .employee-form-actions button {

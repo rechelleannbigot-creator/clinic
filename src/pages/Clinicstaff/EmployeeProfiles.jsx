@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Users,
@@ -18,7 +18,10 @@ import {
   createEmployee,
   updateEmployee,
   deleteEmployee,
+  getEmployeeMedicineRequests,
+  recordEmployeeMedicineRequest,
 } from "../../services/employeeProfileService";
+import { getMedicines } from "../../services/clinicService";
 import "../../styles/EmployeeProfiles.css";
 
 const emptyEmployee = {
@@ -44,18 +47,47 @@ function EmployeeProfiles() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(null);
   const [departments, setDepartments] = useState([]);
+  const [medicineRequests, setMedicineRequests] = useState([]);
+  const [medicines, setMedicines] = useState([]);
+  const [selectedMedicineId, setSelectedMedicineId] = useState("");
+  const [medicineQuantity, setMedicineQuantity] = useState("1");
+  const [isLoadingMedicineRequests, setIsLoadingMedicineRequests] = useState(false);
+  const [isLoadingMedicines, setIsLoadingMedicines] = useState(false);
+  const [isSavingMedicineRequest, setIsSavingMedicineRequest] = useState(false);
+  const [medicineRequestError, setMedicineRequestError] = useState("");
+  const [medicineInventoryError, setMedicineInventoryError] = useState("");
+  const medicineRequestLoadId = useRef(0);
+  const medicineInventoryLoadId = useRef(0);
+  const medicineRequestId = useRef("");
 
   useEffect(() => {
-    loadEmployees();
+    let isCurrent = true;
+    getEmployees()
+      .then((data) => {
+        if (!isCurrent) return;
+        setEmployees(data);
+        const uniqueDepts = [...new Set(data.map((emp) => emp.department).filter(Boolean))];
+        setDepartments(uniqueDepts.sort());
+      })
+      .catch((err) => {
+        if (!isCurrent) return;
+        console.error("Load employees error:", err);
+        setError(err.message || "Failed to load employees. Please try again.");
+        setEmployees([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
   }, []);
 
-  const loadEmployees = async () => {
+  const loadEmployees = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError("");
       const data = await getEmployees();
       setEmployees(data);
-
       const uniqueDepts = [...new Set(data.map((emp) => emp.department).filter(Boolean))];
       setDepartments(uniqueDepts.sort());
     } catch (err) {
@@ -65,6 +97,47 @@ function EmployeeProfiles() {
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const loadMedicineRequests = async (employeeId) => {
+    const requestId = ++medicineRequestLoadId.current;
+    setMedicineRequests([]);
+    setMedicineRequestError("");
+    setIsLoadingMedicineRequests(true);
+    try {
+      const requests = await getEmployeeMedicineRequests(employeeId);
+      if (requestId === medicineRequestLoadId.current) setMedicineRequests(requests);
+    } catch (err) {
+      if (requestId === medicineRequestLoadId.current) {
+        console.error("Load employee medicine requests error:", err);
+        setMedicineRequestError(err.message || "Failed to load medicine request history.");
+      }
+    } finally {
+      if (requestId === medicineRequestLoadId.current) setIsLoadingMedicineRequests(false);
+    }
+  };
+
+  const loadMedicines = async () => {
+    const loadId = ++medicineInventoryLoadId.current;
+    setMedicineInventoryError("");
+    setIsLoadingMedicines(true);
+    try {
+      const inventory = await getMedicines();
+      if (loadId === medicineInventoryLoadId.current) setMedicines(inventory);
+    } catch (err) {
+      if (loadId === medicineInventoryLoadId.current) {
+        console.error("Load medicine inventory error:", err);
+        setMedicineInventoryError(err.message || "Failed to load medicine inventory.");
+      }
+    } finally {
+      if (loadId === medicineInventoryLoadId.current) setIsLoadingMedicines(false);
+    }
+  };
+
+  const resetMedicineRequestForm = () => {
+    medicineRequestId.current = "";
+    setSelectedMedicineId("");
+    setMedicineQuantity("1");
   };
 
   const filteredEmployees = useMemo(() => {
@@ -89,16 +162,39 @@ function EmployeeProfiles() {
     });
   }, [employees, searchTerm, departmentFilter]);
 
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const availableMedicines = medicines.filter((medicine) => {
+    const expiry = medicine.expirationDate || medicine.expiry || "";
+    return Number.isSafeInteger(medicine.quantity) && medicine.quantity > 0 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(expiry) && expiry >= today;
+  });
+  const selectedMedicine = availableMedicines.find((medicine) => medicine.id === selectedMedicineId);
+
   const getFullName = (employee) => employee.name || "Unknown Employee";
 
   const openProfile = (employee) => {
+    resetMedicineRequestForm();
     setSelectedEmployee(employee);
     setFormData({ ...employee });
     setIsAdding(false);
     setNotice(null);
+    loadMedicineRequests(employee.id);
+    loadMedicines();
   };
 
   const openAddForm = () => {
+    medicineRequestLoadId.current += 1;
+    medicineInventoryLoadId.current += 1;
+    setMedicineRequests([]);
+    setMedicines([]);
+    resetMedicineRequestForm();
+    setMedicineRequestError("");
+    setMedicineInventoryError("");
     setSelectedEmployee(null);
     setFormData({ ...emptyEmployee });
     setIsAdding(true);
@@ -106,6 +202,13 @@ function EmployeeProfiles() {
   };
 
   const goBack = () => {
+    medicineRequestLoadId.current += 1;
+    medicineInventoryLoadId.current += 1;
+    setMedicineRequests([]);
+    setMedicines([]);
+    resetMedicineRequestForm();
+    setMedicineRequestError("");
+    setMedicineInventoryError("");
     setSelectedEmployee(null);
     setIsAdding(false);
     setNotice(null);
@@ -117,6 +220,39 @@ function EmployeeProfiles() {
       ...previous,
       [name]: value,
     }));
+  };
+
+  const handleRecordMedicineRequest = async () => {
+    const requestedQuantity = Number(medicineQuantity);
+    if (!selectedMedicine || !Number.isSafeInteger(requestedQuantity) ||
+        requestedQuantity < 1 || requestedQuantity > selectedMedicine.quantity) {
+      setMedicineRequestError("Select an available medicine and enter a quantity within the current stock.");
+      return;
+    }
+
+    setIsSavingMedicineRequest(true);
+    setMedicineRequestError("");
+    const requestId = medicineRequestId.current || crypto.randomUUID();
+    medicineRequestId.current = requestId;
+    try {
+      const request = await recordEmployeeMedicineRequest(
+        selectedEmployee.id,
+        {
+          requestId,
+          medicineId: selectedMedicine.id,
+          quantity: requestedQuantity,
+        },
+      );
+      setMedicineRequests((previous) => [request, ...previous]);
+      resetMedicineRequestForm();
+      await loadMedicines();
+    } catch (err) {
+      console.error("Record employee medicine request error:", err);
+      setMedicineRequestError(err.message || "Failed to record the medicine request.");
+      if (err.status === 409) loadMedicines();
+    } finally {
+      setIsSavingMedicineRequest(false);
+    }
   };
 
   const handleSave = async (event) => {
@@ -209,7 +345,7 @@ function EmployeeProfiles() {
             type="button"
             className="employee-back-button"
             onClick={goBack}
-            disabled={isSaving || isDeleting}
+            disabled={isSaving || isDeleting || isSavingMedicineRequest}
           >
             <ArrowLeft size={18} />
             Back to Employee Directory
@@ -328,12 +464,114 @@ function EmployeeProfiles() {
             </div>
           </section>
 
+          {!isAdding && (
+            <section className="employee-information-card">
+              <div className="employee-section-heading">
+                <span className="employee-section-number">II</span>
+                <div>
+                  <h3>Medicine Requests</h3>
+                  <p>Select the medicine and quantity. Stock is reduced when the request is recorded.</p>
+                </div>
+              </div>
+
+              <div className="employee-medicine-request-entry">
+                <div className="employee-form-field">
+                  <label htmlFor="medicine-request-name">Medicine Requested</label>
+                  <select
+                    id="medicine-request-name"
+                    value={selectedMedicineId}
+                    onChange={(event) => {
+                      medicineRequestId.current = crypto.randomUUID();
+                      setSelectedMedicineId(event.target.value);
+                      setMedicineRequestError("");
+                    }}
+                    disabled={isLoadingMedicines || isSavingMedicineRequest}
+                  >
+                    <option value="">
+                      {isLoadingMedicines ? "Loading inventory..." : "Select a medicine"}
+                    </option>
+                    {availableMedicines.map((medicine) => (
+                      <option key={medicine.id} value={medicine.id}>
+                        {medicine.name} — {medicine.quantity} {medicine.unit} available
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="employee-form-field employee-medicine-quantity-field">
+                  <label htmlFor="medicine-request-quantity">Quantity</label>
+                  <input
+                    id="medicine-request-quantity"
+                    type="number"
+                    min="1"
+                    max={selectedMedicine?.quantity}
+                    step="1"
+                    value={medicineQuantity}
+                    onChange={(event) => {
+                      medicineRequestId.current = crypto.randomUUID();
+                      setMedicineQuantity(event.target.value);
+                      setMedicineRequestError("");
+                    }}
+                    disabled={!selectedMedicine || isSavingMedicineRequest}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="employee-save-button"
+                  onClick={handleRecordMedicineRequest}
+                  disabled={isSavingMedicineRequest || isLoadingMedicines || !selectedMedicine ||
+                    !Number.isSafeInteger(Number(medicineQuantity)) ||
+                    Number(medicineQuantity) < 1 || Number(medicineQuantity) > selectedMedicine.quantity}
+                >
+                  {isSavingMedicineRequest ? "Recording..." : "Record & Reduce Stock"}
+                </button>
+              </div>
+
+              {medicineInventoryError && (
+                <p className="employee-medicine-request-error" role="alert">
+                  {medicineInventoryError}
+                </p>
+              )}
+              {!isLoadingMedicines && !medicineInventoryError && availableMedicines.length === 0 && (
+                <p className="employee-medicine-request-status">No unexpired medicines are currently in stock.</p>
+              )}
+              {medicineRequestError && (
+                <p className="employee-medicine-request-error" role="alert">
+                  {medicineRequestError}
+                </p>
+              )}
+
+              {isLoadingMedicineRequests ? (
+                <p className="employee-medicine-request-status">Loading medicine request history...</p>
+              ) : medicineRequests.length > 0 ? (
+                <ul className="employee-medicine-request-list">
+                  {medicineRequests.map((request) => (
+                    <li key={request.id}>
+                      <div>
+                        <strong>{request.medicineName}</strong>
+                        <span className="employee-medicine-request-quantity">
+                          {Number.isSafeInteger(request.quantity)
+                            ? `${request.quantity} ${request.unit || "units"}`
+                            : "Quantity not recorded"}
+                        </span>
+                      </div>
+                      <time dateTime={request.requestedAt}>{new Date(request.requestedAt).toLocaleString()}</time>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                !medicineRequestError && (
+                  <p className="employee-medicine-request-status">No medicine requests recorded.</p>
+                )
+              )}
+            </section>
+          )}
+
           <div className="employee-form-actions">
             <button
               type="button"
               className="employee-cancel-button"
               onClick={goBack}
-              disabled={isSaving || isDeleting}
+              disabled={isSaving || isDeleting || isSavingMedicineRequest}
             >
               Cancel
             </button>
@@ -343,7 +581,7 @@ function EmployeeProfiles() {
                 type="button"
                 className="employee-delete-button"
                 onClick={handleDelete}
-                disabled={isSaving || isDeleting}
+                disabled={isSaving || isDeleting || isSavingMedicineRequest}
               >
                 <Trash2 size={17} />
                 {isDeleting ? "Deleting..." : "Delete"}
@@ -353,7 +591,7 @@ function EmployeeProfiles() {
             <button
               type="submit"
               className="employee-save-button"
-              disabled={isSaving || isDeleting}
+              disabled={isSaving || isDeleting || isSavingMedicineRequest}
             >
               <Save size={17} />
               {isSaving ? "Saving..." : isAdding ? "Add Employee" : "Save Changes"}
@@ -394,7 +632,11 @@ function EmployeeProfiles() {
             <p>{error}</p>
             <button
               type="button"
-              onClick={loadEmployees}
+              onClick={() => {
+                setIsLoading(true);
+                setError("");
+                loadEmployees();
+              }}
               style={{
                 marginTop: "8px",
                 padding: "8px 16px",

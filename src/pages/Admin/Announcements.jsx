@@ -152,14 +152,23 @@ function Announcements() {
       } else {
         const created = await createAnnouncement(formData);
         setAnnouncements((prev) => [created, ...prev]);
-        setSuccessMessage("Announcement created successfully!");
+        
+        // Show appropriate message based on publication option
+        if (formData.status === "published" || formData.status === "Published") {
+          let recipientText = created.recipients?.join(" and ") || "recipients";
+          setSuccessMessage(`✅ Announcement created & published! 🔔 Notifications sent to ${recipientText}.`);
+        } else if (formData.status === "scheduled" || formData.status === "Scheduled") {
+          setSuccessMessage("✅ Announcement scheduled! Notifications will be sent at the scheduled time.");
+        } else {
+          setSuccessMessage("✅ Announcement saved as draft!");
+        }
       }
 
       resetForm();
       setShowCreateModal(false);
       setShowViewModal(false);
 
-      setTimeout(() => setSuccessMessage(""), 3000);
+      setTimeout(() => setSuccessMessage(""), 5000);
     } catch (err) {
       setError(err.message || "Failed to save announcement.");
     } finally {
@@ -219,8 +228,21 @@ function Announcements() {
           ann.announcementId === updated.announcementId ? updated : ann
         )
       );
-      setSuccessMessage("Announcement published successfully!");
-      setTimeout(() => setSuccessMessage(""), 3000);
+      
+      // Get recipient text for notification
+      let recipientText = "recipients";
+      if (updated.recipients?.includes("All Students")) {
+        recipientText = "all students";
+      } else if (updated.recipients?.includes("All Clinic Staff")) {
+        recipientText = "all clinic staff";
+      } else if (updated.recipients?.includes("Students Only")) {
+        recipientText = "students";
+      } else if (updated.recipients?.includes("Clinic Staff Only")) {
+        recipientText = "clinic staff";
+      }
+      
+      setSuccessMessage(`✅ Announcement published! 🔔 Notifications sent to ${recipientText}. Users will see this in their dashboard.`);
+      setTimeout(() => setSuccessMessage(""), 5000);
     } catch (err) {
       setError(err.message || "Failed to publish announcement.");
     }

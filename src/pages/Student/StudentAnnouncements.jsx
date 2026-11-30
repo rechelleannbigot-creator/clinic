@@ -11,6 +11,9 @@ import {
   getAnnouncementUnreadCount,
   markAnnouncementAsRead,
 } from "../../services/announcementService";
+import NotificationPopup from "../../components/NotificationPopup";
+import { getAuth } from "firebase/auth";
+import { getFirestore, collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import "../../styles/StudentAnnouncements.css";
 
 function StudentAnnouncements() {
@@ -20,8 +23,10 @@ function StudentAnnouncements() {
   const [error, setError] = useState("");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [notifications, setNotifications] = useState([]);
 
   const requestRef = useRef(0);
+  const unsubscribeRef = useRef(null);
 
   // Load announcements
   const loadAnnouncements = useCallback(async () => {
@@ -51,6 +56,104 @@ function StudentAnnouncements() {
 
   useEffect(() => {
     loadAnnouncements();
+  }, []);
+
+  // Set up real-time listener for new announcements
+  useEffect(() => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    try {
+      const db = getFirestore();
+      const announcementsRef = collection(db, "announcements");
+
+      // Query for published announcements that target students
+      const q = query(
+        announcementsRef,
+        where("status", "==", "Published"),
+        where("recipients", "array-contains", "All Students"),
+        orderBy("publishedAt", "desc")
+      );
+
+      // Set up listener for new announcements
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const announcement = change.doc.data();
+            const isNewAnnouncement = new Date(announcement.publishedAt) > new Date(Date.now() - 60000); // Last 60 seconds
+
+            if (isNewAnnouncement) {
+              // Show notification popup
+              const notification = {
+                title: announcement.title,
+                message: announcement.message,
+                category: announcement.category,
+                priority: announcement.priority,
+                recipientText: "All Students",
+              };
+
+              setNotifications((prev) => [...prev, { ...notification, id: change.doc.id }]);
+
+              // Reload announcements to get the new one
+              loadAnnouncements();
+            }
+          }
+        });
+      });
+
+      unsubscribeRef.current = unsubscribe;
+      return () => unsubscribe();
+    } catch (err) {
+      console.error("Error setting up announcement listener:", err);
+    }
+  }, [loadAnnouncements]);
+
+  // Also listen for student-only announcements
+  useEffect(() => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    try {
+      const db = getFirestore();
+      const announcementsRef = collection(db, "announcements");
+
+      const q = query(
+        announcementsRef,
+        where("status", "==", "Published"),
+        where("recipients", "array-contains", "Students Only"),
+        orderBy("publishedAt", "desc")
+      );
+
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const announcement = change.doc.data();
+            const isNewAnnouncement = new Date(announcement.publishedAt) > new Date(Date.now() - 60000);
+
+            if (isNewAnnouncement) {
+              const notification = {
+                title: announcement.title,
+                message: announcement.message,
+                category: announcement.category,
+                priority: announcement.priority,
+                recipientText: "Students Only",
+              };
+
+              setNotifications((prev) => [...prev, { ...notification, id: change.doc.id }]);
+              loadAnnouncements();
+            }
+          }
+        });
+      });
+
+      return () => unsubscribe();
+    } catch (err) {
+      console.error("Error setting up student-only announcement listener:", err);
+    }
   }, [loadAnnouncements]);
 
   // Mark as read
@@ -116,6 +219,19 @@ function StudentAnnouncements() {
 
   return (
     <div className="student-announcements">
+      {/* ===== NOTIFICATION POPUPS ===== */}
+      {notifications.map((notification) => (
+        <NotificationPopup
+          key={notification.id}
+          notification={notification}
+          onClose={() => {
+            setNotifications((prev) =>
+              prev.filter((n) => n.id !== notification.id)
+            );
+          }}
+        />
+      ))}
+
       {/* ===== HEADER ===== */}
       <div className="announcements-header">
         <div>

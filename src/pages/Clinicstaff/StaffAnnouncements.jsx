@@ -11,6 +11,9 @@ import {
   getAnnouncementUnreadCount,
   markAnnouncementAsRead,
 } from "../../services/announcementService";
+import NotificationPopup from "../../components/NotificationPopup";
+import { getAuth } from "firebase/auth";
+import { getFirestore, collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import "../../styles/StaffAnnouncements.css";
 
 function StaffAnnouncements() {
@@ -20,8 +23,10 @@ function StaffAnnouncements() {
   const [error, setError] = useState("");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [notifications, setNotifications] = useState([]);
 
   const requestRef = useRef(0);
+  const unsubscribeRef = useRef(null);
 
   // Load announcements
   const loadAnnouncements = useCallback(async () => {
@@ -51,6 +56,99 @@ function StaffAnnouncements() {
 
   useEffect(() => {
     loadAnnouncements();
+  }, [loadAnnouncements]);
+
+  // Set up real-time listener for new announcements (All Clinic Staff)
+  useEffect(() => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    try {
+      const db = getFirestore();
+      const announcementsRef = collection(db, "announcements");
+
+      const q = query(
+        announcementsRef,
+        where("status", "==", "Published"),
+        where("recipients", "array-contains", "All Clinic Staff"),
+        orderBy("publishedAt", "desc")
+      );
+
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const announcement = change.doc.data();
+            const isNewAnnouncement = new Date(announcement.publishedAt) > new Date(Date.now() - 60000);
+
+            if (isNewAnnouncement) {
+              const notification = {
+                title: announcement.title,
+                message: announcement.message,
+                category: announcement.category,
+                priority: announcement.priority,
+                recipientText: "All Clinic Staff",
+              };
+
+              setNotifications((prev) => [...prev, { ...notification, id: change.doc.id }]);
+              loadAnnouncements();
+            }
+          }
+        });
+      });
+
+      unsubscribeRef.current = unsubscribe;
+      return () => unsubscribe();
+    } catch (err) {
+      console.error("Error setting up announcement listener:", err);
+    }
+  }, [loadAnnouncements]);
+
+  // Also listen for clinic staff only announcements
+  useEffect(() => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    try {
+      const db = getFirestore();
+      const announcementsRef = collection(db, "announcements");
+
+      const q = query(
+        announcementsRef,
+        where("status", "==", "Published"),
+        where("recipients", "array-contains", "Clinic Staff Only"),
+        orderBy("publishedAt", "desc")
+      );
+
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const announcement = change.doc.data();
+            const isNewAnnouncement = new Date(announcement.publishedAt) > new Date(Date.now() - 60000);
+
+            if (isNewAnnouncement) {
+              const notification = {
+                title: announcement.title,
+                message: announcement.message,
+                category: announcement.category,
+                priority: announcement.priority,
+                recipientText: "Clinic Staff Only",
+              };
+
+              setNotifications((prev) => [...prev, { ...notification, id: change.doc.id }]);
+              loadAnnouncements();
+            }
+          }
+        });
+      });
+
+      return () => unsubscribe();
+    } catch (err) {
+      console.error("Error setting up staff-only announcement listener:", err);
+    }
   }, [loadAnnouncements]);
 
   // Mark as read
@@ -116,6 +214,19 @@ function StaffAnnouncements() {
 
   return (
     <div className="staff-announcements">
+      {/* ===== NOTIFICATION POPUPS ===== */}
+      {notifications.map((notification) => (
+        <NotificationPopup
+          key={notification.id}
+          notification={notification}
+          onClose={() => {
+            setNotifications((prev) =>
+              prev.filter((n) => n.id !== notification.id)
+            );
+          }}
+        />
+      ))}
+
       {/* ===== HEADER ===== */}
       <div className="announcements-header">
         <div>

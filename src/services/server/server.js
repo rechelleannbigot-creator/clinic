@@ -219,7 +219,7 @@ registerClinicRoutes(app, { db, requireClinicStaff, requireSignedIn });
 registerStudentProfileRoutes(app, { db, requireSignedIn });
 registerStudentMedicalRoutes(app, { db, requireSignedIn });
 registerIssuanceRoutes(app, { db, requireClinicStaff });
-registerEmployeeRoutes(app, { db, requireSignedIn });
+registerEmployeeRoutes(app, { db, requireSignedIn, requireClinicStaff });
 registerStaffProfileRoutes(app, { db, requireClinicStaff });
 registerAdminStaffRoutes(app, { db, auth, requireAdmin: requireAdministrator });
 registerAdminProfileRoutes(app, { db, auth, requireAdmin: requireAdministrator });

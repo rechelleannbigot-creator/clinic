@@ -128,7 +128,46 @@ curl -X GET http://localhost:5000/api/employees/emp-001
 
 ---
 
-### 3. Create Employee
+### 3. Employee Medicine Requests
+Record and review medicine requests made by a teacher or non-teaching employee. These endpoints require clinic staff or administrator authorization. Saving a request atomically reduces clinic inventory by the requested quantity. Only available, unexpired medicines can be requested.
+
+```
+GET /api/employees/:id/medicine-requests
+POST /api/employees/:id/medicine-requests
+```
+
+**Record a request:**
+```json
+{
+  "requestId": "7b2c8254-314a-4af5-a169-bf5b85966222",
+  "medicineId": "medicine-001",
+  "quantity": 2
+}
+```
+
+The request ID must be a unique UUID, medicine ID must refer to an inventory item, and quantity must be a positive whole number. Requests are saved in the employee's dated history along with the medicine name, unit, and signed-in clinic staff user. Insufficient stock, expired medicines, and invalid medicine IDs are rejected without changing inventory.
+
+**Response (201 Created):**
+```json
+{
+  "medicineRequest": {
+    "id": "7b2c8254-314a-4af5-a169-bf5b85966222",
+    "medicineId": "medicine-001",
+    "medicineName": "Paracetamol",
+    "quantity": 2,
+    "unit": "tablets",
+    "requestedAt": "2026-12-01T00:00:00.000Z",
+    "requestedBy": "staff-user-id",
+    "requestedByName": "Clinic Staff"
+  }
+}
+```
+
+The GET endpoint returns `{ "medicineRequests": [...] }`, newest requests first.
+
+---
+
+### 4. Create Employee
 **Create a new employee profile.**
 
 ```
@@ -185,7 +224,7 @@ curl -X POST http://localhost:5000/api/employees \
 
 ---
 
-### 4. Update Employee
+### 5. Update Employee
 **Update an existing employee profile.**
 
 ```
@@ -245,7 +284,7 @@ curl -X PUT http://localhost:5000/api/employees/emp-002 \
 
 ---
 
-### 5. Delete Employee
+### 6. Delete Employee
 **Delete an employee record.**
 
 ```
@@ -276,7 +315,7 @@ curl -X DELETE http://localhost:5000/api/employees/emp-002
 
 ---
 
-### 6. Get Employees Grouped by Department
+### 7. Get Employees Grouped by Department
 **Retrieve all employees grouped by their department.**
 
 ```

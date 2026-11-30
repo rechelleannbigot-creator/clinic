@@ -15,7 +15,7 @@ test("employee list sorts Firestore timestamps and handles older records", async
   const db = { collection: () => ({ get: async () => ({ docs: records }) }) };
   const app = express();
   const requireSignedIn = (_req, _res, next) => next();
-  registerEmployeeRoutes(app, { db, requireSignedIn });
+  registerEmployeeRoutes(app, { db, requireSignedIn, requireClinicStaff: requireSignedIn });
   const server = await new Promise((resolve) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
   });

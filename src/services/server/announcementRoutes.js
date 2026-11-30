@@ -26,6 +26,88 @@ function getUser(req) {
   return { uid: req.authUser?.uid || "", role: req.authUser?.role || "student" };
 }
 
+/**
+ * Create notifications for announcement recipients
+ * @param {Object} database - Firestore database instance
+ * @param {string} announcementId - The announcement ID
+ * @param {Object} announcement - The announcement data
+ * @returns {Promise<number>} Number of notifications created
+ */
+async function createAnnouncementNotifications(database, announcementId, announcement) {
+  const { recipients, title, message, category, priority } = announcement;
+  let recipientUsers = [];
+
+  if (!recipients || recipients.length === 0) {
+    return 0;
+  }
+
+  // Determine which users should receive this announcement
+  if (recipients.includes("All Students")) {
+    // Get all students
+    const studentSnapshot = await database
+      .collection("users")
+      .where("role", "==", "student")
+      .get();
+    recipientUsers = recipientUsers.concat(studentSnapshot.docs.map(doc => ({ uid: doc.id, role: "student" })));
+  }
+
+  if (recipients.includes("All Clinic Staff")) {
+    // Get all clinic staff
+    const staffSnapshot = await database
+      .collection("users")
+      .where("role", "in", ["staff", "clinicstaff", "clinic staff"])
+      .get();
+    recipientUsers = recipientUsers.concat(staffSnapshot.docs.map(doc => ({ uid: doc.id, role: "staff" })));
+  }
+
+  if (recipients.includes("Students Only")) {
+    // Get all students
+    const studentSnapshot = await database
+      .collection("users")
+      .where("role", "==", "student")
+      .get();
+    recipientUsers = recipientUsers.concat(studentSnapshot.docs.map(doc => ({ uid: doc.id, role: "student" })));
+  }
+
+  if (recipients.includes("Clinic Staff Only")) {
+    // Get all clinic staff
+    const staffSnapshot = await database
+      .collection("users")
+      .where("role", "in", ["staff", "clinicstaff", "clinic staff"])
+      .get();
+    recipientUsers = recipientUsers.concat(staffSnapshot.docs.map(doc => ({ uid: doc.id, role: "staff" })));
+  }
+
+  // Remove duplicates
+  const uniqueUsers = Array.from(
+    new Map(recipientUsers.map(u => [u.uid, u])).values()
+  );
+
+  if (uniqueUsers.length === 0) {
+    return 0;
+  }
+
+  // Create notifications for each recipient
+  const batch = database.batch();
+  uniqueUsers.forEach((user) => {
+    const notificationRef = database.collection("notifications").doc();
+    batch.set(notificationRef, {
+      studentId: user.uid,
+      title,
+      message,
+      type: "announcement",
+      category: category || "General Announcement",
+      priority: priority || "Normal",
+      announcementId,
+      isRead: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  await batch.commit();
+  return uniqueUsers.length;
+}
+
 export function registerAnnouncementRoutes(app, { db: database, requireSignedIn }) {
   const router = express.Router();
 
@@ -66,6 +148,15 @@ export function registerAnnouncementRoutes(app, { db: database, requireSignedIn 
 
       const docRef = await database.collection("announcements").add(announcementData);
       const newDoc = await docRef.get();
+
+      // Create notifications if announcement is published
+      if (status === "Published" || status === "published") {
+        await createAnnouncementNotifications(database, docRef.id, {
+          ...announcementData,
+          title: title.trim(),
+          message: message.trim(),
+        });
+      }
 
       res.json({ announcement: formatAnnouncement(newDoc) });
     } catch (error) {
@@ -285,10 +376,14 @@ export function registerAnnouncementRoutes(app, { db: database, requireSignedIn 
       if (recipients !== undefined) updateData.recipients = recipients;
       if (priority !== undefined) updateData.priority = priority;
       if (attachment !== undefined) updateData.attachment = attachment;
+      
+      let shouldCreateNotifications = false;
       if (status !== undefined) {
+        const oldStatus = doc.data().status;
         updateData.status = status;
-        if (status === "Published") {
+        if (status === "Published" && oldStatus !== "Published") {
           updateData.publishedAt = FieldValue.serverTimestamp();
+          shouldCreateNotifications = true;
         }
         if (status === "Scheduled") {
           updateData.scheduledAt = scheduledAt ? new Date(scheduledAt) : null;
@@ -297,6 +392,12 @@ export function registerAnnouncementRoutes(app, { db: database, requireSignedIn 
 
       await database.collection("announcements").doc(announcementId).update(updateData);
       const updatedDoc = await database.collection("announcements").doc(announcementId).get();
+
+      // Create notifications if announcement is being published
+      if (shouldCreateNotifications) {
+        const announcementData = updatedDoc.data();
+        await createAnnouncementNotifications(database, announcementId, announcementData);
+      }
 
       res.json({ announcement: formatAnnouncement(updatedDoc) });
     } catch (error) {
@@ -361,11 +462,16 @@ export function registerAnnouncementRoutes(app, { db: database, requireSignedIn 
         return res.status(404).json({ error: "Announcement not found." });
       }
 
+      const announcementData = doc.data();
+
       await database.collection("announcements").doc(announcementId).update({
         status: "Published",
         publishedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+
+      // Create notifications for recipients
+      await createAnnouncementNotifications(database, announcementId, announcementData);
 
       const updatedDoc = await database.collection("announcements").doc(announcementId).get();
 

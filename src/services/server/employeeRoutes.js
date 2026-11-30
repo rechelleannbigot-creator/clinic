@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 
 const text = (value) => typeof value === "string" ? value.trim() : "";
@@ -14,6 +15,10 @@ const validDate = (value) => {
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
+const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const manilaToday = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
 
 function problem(message, status = 400) {
   return Object.assign(new Error(message), { status });
@@ -48,8 +53,104 @@ function normalizeEmployee(body) {
   return data;
 }
 
-export function registerEmployeeRoutes(app, { db, requireSignedIn }) {
+function normalizeMedicineRequest(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw problem("A medicine request object is required.");
+  }
+  if ((typeof body.quantity !== "number" && typeof body.quantity !== "string") ||
+      (typeof body.quantity === "string" && !/^\d+$/.test(body.quantity.trim()))) {
+    throw problem("Quantity must be a positive whole number.");
+  }
+  const data = {
+    requestId: text(body.requestId),
+    medicineId: text(body.medicineId),
+    quantity: body.quantity === "" || body.quantity == null ? NaN : Number(body.quantity),
+  };
+  if (!requestIdPattern.test(data.requestId)) throw problem("A valid unique request ID is required.");
+  if (!validId(data.medicineId)) throw problem("Select a valid medicine.");
+  if (!Number.isSafeInteger(data.quantity) || data.quantity < 1) {
+    throw problem("Quantity must be a positive whole number.");
+  }
+  return data;
+}
+
+export function registerEmployeeRoutes(app, { db, requireSignedIn, requireClinicStaff }) {
   const employees = db.collection("employees");
+  const medicines = db.collection("medicines");
+
+  app.get("/api/employees/:id/medicine-requests", requireClinicStaff, async (req, res) => {
+    try {
+      if (!validId(req.params.id)) throw problem("Invalid employee ID.");
+      const employeeRef = employees.doc(req.params.id);
+      const employeeSnapshot = await employeeRef.get();
+      if (!employeeSnapshot.exists) throw problem("Employee not found.", 404);
+
+      const snapshot = await employeeRef.collection("medicineRequests").get();
+      const medicineRequests = snapshot.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .sort((a, b) => createdAtMillis(b.requestedAt) - createdAtMillis(a.requestedAt));
+      res.json({ medicineRequests });
+    } catch (error) { handleError(res, error, "Load employee medicine requests"); }
+  });
+
+  app.post("/api/employees/:id/medicine-requests", requireClinicStaff, async (req, res) => {
+    try {
+      if (!validId(req.params.id)) throw problem("Invalid employee ID.");
+      const data = normalizeMedicineRequest(req.body);
+      const employeeRef = employees.doc(req.params.id);
+      const medicineRef = medicines.doc(data.medicineId);
+      const requestRef = employeeRef.collection("medicineRequests").doc(data.requestId);
+      const fingerprint = crypto.createHash("sha256").update(JSON.stringify({
+        medicineId: data.medicineId,
+        quantity: data.quantity,
+      })).digest("hex");
+      const medicineRequest = await db.runTransaction(async (tx) => {
+        const existing = await tx.get(requestRef);
+        if (existing.exists) {
+          const previous = existing.data();
+          if (previous.staffUid !== req.authUser.uid || previous.requestFingerprint !== fingerprint) {
+            throw problem("This request ID was already used for a different medicine request.", 409);
+          }
+          return previous;
+        }
+
+        const employeeSnapshot = await tx.get(employeeRef);
+        if (!employeeSnapshot.exists) throw problem("Employee not found.", 404);
+        const medicineSnapshot = await tx.get(medicineRef);
+        if (!medicineSnapshot.exists) throw problem("The selected medicine no longer exists.", 409);
+
+        const stock = medicineSnapshot.data();
+        if (!Number.isSafeInteger(stock.quantity) || stock.quantity < data.quantity) {
+          throw problem("Insufficient medicine stock. Reload inventory and try again.", 409);
+        }
+        const expiry = stock.expirationDate || stock.expiry || "";
+        if (!validDate(expiry) || expiry < manilaToday()) {
+          throw problem("This medicine has expired or has an invalid expiry date.", 409);
+        }
+
+        const profile = req.staffProfile || {};
+        const requestedByName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(" ") ||
+          text(profile.name) || text(req.authUser.name) || text(req.authUser.email);
+        const record = {
+          ...data,
+          medicineName: text(stock.name),
+          unit: text(stock.unit),
+          requestedAt: new Date().toISOString(),
+          requestedBy: req.authUser.uid,
+          requestedByName,
+          staffUid: req.authUser.uid,
+          requestFingerprint: fingerprint,
+        };
+        tx.update(medicineRef, {
+          quantity: stock.quantity - data.quantity,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        tx.create(requestRef, record);
+        return record;
+      });
+      res.status(201).json({ medicineRequest: { id: requestRef.id, ...medicineRequest } });
+    } catch (error) { handleError(res, error, "Record employee medicine request"); }
+  });
 
   app.get("/api/employees/me/profile", requireSignedIn, async (req, res) => {
     try {
