@@ -102,9 +102,9 @@ service cloud.firestore {
     // Consultations Collection
     // ========================================
     match /consultations/{consultationId} {
-      // Allow students to read only their own consultations
+      // Students may read only consultations linked to their own account (read-only; no student writes)
       allow read: if request.auth.uid != null &&
-                     (resource.data.studentId == request.auth.uid ||
+                     (resource.data.patientUid == request.auth.uid ||
                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff');
       

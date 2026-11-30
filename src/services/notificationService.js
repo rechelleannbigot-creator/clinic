@@ -17,9 +17,10 @@ import { db } from "./firebase";
  * Subscribe to real-time notifications for a student
  * @param {string} studentId - The Firebase UID of the student
  * @param {function} callback - Called with the notifications array when data changes
+ * @param {function} [onError] - Called if the listener fails (for example, permission denied)
  * @returns {function} Unsubscribe function
  */
-export const subscribeToNotifications = (studentId, callback) => {
+export const subscribeToNotifications = (studentId, callback, onError) => {
   const q = query(
     collection(db, "notifications"),
     where("studentId", "==", studentId),
@@ -35,7 +36,7 @@ export const subscribeToNotifications = (studentId, callback) => {
       });
     });
     callback(notifications);
-  });
+  }, onError);
 };
 
 /**

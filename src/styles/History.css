@@ -175,6 +175,210 @@
   white-space: nowrap;
 }
 
+/* Header extras */
+
+.history-student {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 12px;
+  color: #173b63;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.history-student span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.history-student svg {
+  color: #1677c8;
+}
+
+.history-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.history-print-button,
+.history-clear-button,
+.history-error button,
+.history-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.history-print-button {
+  color: #ffffff;
+  background: #1677c8;
+  border: 1px solid #1677c8;
+}
+
+.history-print-button:hover:not(:disabled) {
+  background: #125fa3;
+}
+
+.history-clear-button,
+.history-pagination button {
+  color: #173b63;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+}
+
+.history-clear-button:hover:not(:disabled),
+.history-pagination button:hover:not(:disabled) {
+  background: #eaf3ff;
+  border-color: #1677c8;
+}
+
+.history-print-button:disabled,
+.history-clear-button:disabled,
+.history-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-print-button:focus-visible,
+.history-clear-button:focus-visible,
+.history-pagination button:focus-visible,
+.history-error button:focus-visible {
+  outline: 3px solid rgba(22, 119, 200, 0.3);
+  outline-offset: 3px;
+}
+
+.history-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.history-error span {
+  flex: 1;
+}
+
+.history-error button {
+  color: #b91c1c;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  padding: 6px 12px;
+}
+
+.history-summary-card h2.history-summary-small {
+  font-size: 19px;
+}
+
+/* Filters */
+
+.history-filter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+}
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.history-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history-filters input,
+.history-filters select {
+  min-height: 40px;
+  padding: 0 11px;
+  color: #1e293b;
+  background: #f8fafc;
+  border: 1px solid #dbe4ee;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.history-filters input:focus,
+.history-filters select:focus {
+  border-color: #1677c8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 119, 200, 0.1);
+}
+
+.history-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.history-table-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.history-table-heading h2 svg {
+  color: #1677c8;
+}
+
+.history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  color: #64748b;
+  border-top: 1px solid #e8edf3;
+  font-size: 13px;
+}
+
+.history-pagination div {
+  display: flex;
+  gap: 10px;
+}
+
+.history-spin {
+  color: #1677c8;
+  animation: history-spin 0.9s linear infinite;
+}
+
+@keyframes history-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Table */
 
 .history-table-card {
@@ -551,6 +755,14 @@
     padding: 22px;
   }
 
+  .history-header {
+    flex-wrap: wrap;
+  }
+
+  .history-filters label {
+    flex: 1 1 140px;
+  }
+
   .history-summary {
     gap: 12px;
   }
@@ -586,6 +798,32 @@
   .history-header-icon {
     width: 45px;
     height: 45px;
+  }
+
+  .history-header-actions {
+    width: 100%;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+
+  .history-filters label,
+  .history-clear-button {
+    flex: 1 1 100%;
+  }
+
+  .history-table-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .history-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .history-pagination div button {
+    flex: 1;
   }
 
   .history-summary {

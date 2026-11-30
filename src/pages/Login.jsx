@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { auth } from "../services/firebase";
 import { getUserData } from "../services/userService";
 import logo from "../assets/lcc-logo.jpg";
+import { Eye, EyeOff } from "lucide-react";
 
 const normalizeRole = (value) => String(value || "").toLowerCase().replace(/[\s_-]/g, "");
 const isRole = (userData, target) => {
@@ -18,6 +19,7 @@ const isRole = (userData, target) => {
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -114,12 +116,23 @@ function Login() {
             <div className="input-group">
               <label>Password</label>
 
-              <input
-                type="password"
-                placeholder="Enter Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="login-password-input">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  className="login-password-toggle"
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <div className="login-options">

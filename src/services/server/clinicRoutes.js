@@ -242,7 +242,14 @@ export function registerClinicRoutes(app, { db, requireClinicStaff, requireSigne
       const patient = await db.collection("patients").doc(patientId).get();
       if (!patient.exists || patient.data().uid !== req.authUser.uid) throw problem("The patient record is not linked to this account.", 403);
       const snapshot = await consultations.where("patientId", "==", patientId).get();
-      res.json({ consultations: snapshot.docs.map((item) => item.data()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
+      res.json({
+        consultations: snapshot.docs
+          .map((item) => {
+            const { staffUid, requestFingerprint, patientUid, ...visible } = item.data();
+            return visible;
+          })
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      });
     } catch (error) { handleError(res, error, "Load your consultations"); }
   });
 

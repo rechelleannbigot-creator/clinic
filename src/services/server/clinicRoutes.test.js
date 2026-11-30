@@ -89,7 +89,9 @@ test("consultation API validates, issues stock once, and limits patient history"
     assert.equal(records.get("medicines/med-1").quantity, 2);
     assert.equal((await request("/api/consultations", "POST", { ...body, quantity: 1 })).status, 409);
     const ownHistory = await request("/api/my-consultations", "GET", null, "student");
-    assert.equal((await ownHistory.json()).consultations[0].consultationId, consultation.consultationId);
+    const ownRecords = (await ownHistory.json()).consultations;
+    assert.equal(ownRecords[0].consultationId, consultation.consultationId);
+    for (const field of ["staffUid", "requestFingerprint", "patientUid"]) assert.equal(field in ownRecords[0], false);
     records.set("patients/P-001", { uid: "someone-else" });
     assert.equal((await request("/api/my-consultations", "GET", null, "student")).status, 403);
   } finally {

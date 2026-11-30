@@ -48,6 +48,7 @@ import MedicalProfile from "../pages/Student/MedicalProfile";
 import StudentNotifications from "../pages/Student/StudentNotification";
 import StudentAnnouncements from "../pages/Student/StudentAnnouncements";
 import History from "../pages/Student/History";
+import MyQRCode from "../pages/Student/MyQRCode";
 import StudentProfile from "../pages/Student/StudentProfile";
 function AppRoutes() {
     return (
@@ -118,6 +119,7 @@ function AppRoutes() {
                     <Route path="announcements" element={<StudentAnnouncements />} />
                     <Route path="medical-profile" element={<MedicalProfile />} />
                     <Route path="history" element={<History />} />
+                    <Route path="qr-code" element={<MyQRCode />} />
                     <Route path="studentprofile" element={<StudentProfile />} />
                 </Route>
             </Routes>
