@@ -132,8 +132,8 @@ function validatePatient(patient) {
     return "Please provide a valid contact number.";
   }
 
-  if (!/^[^\s@]+@gmail\.com$/i.test(patient.email)) {
-    return "Please use a valid Gmail address ending in @gmail.com.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patient.email)) {
+    return "Please use a valid email address.";
   }
 
   const highSchool = patient.yearLevel.startsWith("Grade ");
@@ -345,7 +345,7 @@ app.post("/api/patients", requireClinicStaff, async (req, res) => {
     }
 
     if (error.code === "auth/email-already-exists") {
-      return res.status(409).json({ message: "This Gmail address already has an account." });
+      return res.status(409).json({ message: "This email address already has an account." });
     }
     if (error.code === "auth/invalid-password") {
       return res.status(400).json({ message: "Firebase rejected the generated password. Check your Firebase Authentication password policy." });
@@ -467,7 +467,7 @@ app.put("/api/patients/:patientId", requireClinicStaff, async (req, res) => {
 
     console.error("Update patient error:", error.message);
     if (error.code === "auth/email-already-exists") {
-      return res.status(409).json({ message: "This Gmail address already has an account." });
+      return res.status(409).json({ message: "This email address already has an account." });
     }
     if (error.code === "auth/user-not-found") {
       return res.status(409).json({ message: "This patient has no linked login account." });

@@ -224,7 +224,7 @@ function AddPatient() {
       ["age", "Age"],
       ["gender", "Gender"],
       ["contact", "Contact number"],
-      ["email", "Gmail account"],
+      ["email", "Email address"],
       ["yearLevel", "Year level"],
     ];
 
@@ -237,9 +237,9 @@ function AddPatient() {
 
     const email = formData.email.trim().toLowerCase();
 
-    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showMessage(
-        "Please enter a valid Gmail address ending in @gmail.com.",
+        "Please enter a valid email address.",
         "error"
       );
       return;
@@ -278,7 +278,7 @@ function AddPatient() {
     );
 
     if (duplicateEmail) {
-      showMessage("This Gmail address is already registered.", "error");
+      showMessage("This email address is already registered.", "error");
       return;
     }
 
@@ -686,21 +686,20 @@ function AddPatient() {
                     />
                   </div>
 
-                  {/* Gmail Account */}
+                  {/* Email Account */}
                   <div className="form-group">
                     <label htmlFor="email">
-                      Gmail Account <span className="required">*</span>
+                      Email Address <span className="required">*</span>
                     </label>
                     <input
                       id="email"
                       name="email"
                       type="email"
-                      placeholder="Enter Gmail address"
+                      placeholder="Enter email address"
                       value={formData.email}
                       onChange={handleChange}
                       autoComplete="email"
-                      pattern="[a-zA-Z0-9._%+-]+@gmail\.com"
-                      title="Please enter a Gmail address ending in @gmail.com"
+                      title="Please enter a valid email address"
                       required
                     />
                   </div>
@@ -949,7 +948,7 @@ function AddPatient() {
                   </div>
 
                   <div className="patient-detail-item">
-                    <span>Gmail Account</span>
+                    <span>Email Address</span>
                     <strong>
                       <Mail size={15} />
                       {selectedPatient.email || "Not provided"}
