@@ -258,7 +258,7 @@ function EmployeeProfiles() {
   const handleSave = async (event) => {
     event.preventDefault();
 
-    if (!formData.name || !formData.name.trim() || !formData.email || !formData.phone || !formData.department || !formData.role || !formData.hireDate) {
+    if (!formData.name || !formData.name.trim() || !formData.phone || !formData.department || !formData.role || !formData.hireDate) {
       setNotice({ type: "error", text: "Please complete all required fields." });
       return;
     }
@@ -426,7 +426,6 @@ function EmployeeProfiles() {
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
-                required
               />
 
               <FormField

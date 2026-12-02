@@ -42,7 +42,7 @@ function normalizeEmployee(body) {
     hireDate: text(body.hireDate),
   };
   if (!data.name || data.name.length < 2) throw problem("Employee name is required and must be at least 2 characters.");
-  if (!validEmail(data.email)) throw problem("Enter a valid email address.");
+  if (data.email && !validEmail(data.email)) throw problem("Enter a valid email address.");
   if (!validPhone(data.phone)) throw problem("Enter a valid phone number.");
   if (!data.department) throw problem("Department is required.");
   if (!data.role) throw problem("Role is required.");
