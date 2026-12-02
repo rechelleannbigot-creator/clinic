@@ -18,6 +18,47 @@ import AnalyticsStudents from "../../components/Analytics/AnalyticsStudents";
 import AnalyticsMedicines from "../../components/Analytics/AnalyticsMedicines";
 import AnalyticsStaff from "../../components/Analytics/AnalyticsStaff";
 import AnalyticsInsights from "../../components/Analytics/AnalyticsInsights";
+import { getAnalytics } from "../../services/analyticsService";
+
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getDateRange(period, customStartDate, customEndDate) {
+  const today = new Date();
+  let startDate;
+  let endDate = new Date(today);
+  endDate.setHours(23, 59, 59, 999);
+
+  switch (period) {
+    case "Today":
+      startDate = new Date(today);
+      startDate.setHours(0, 0, 0, 0);
+      break;
+    case "This Week":
+      startDate = new Date(today);
+      startDate.setDate(today.getDate() - today.getDay());
+      startDate.setHours(0, 0, 0, 0);
+      break;
+    case "This Month":
+      startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+      break;
+    case "This Year":
+      startDate = new Date(today.getFullYear(), 0, 1);
+      break;
+    case "Custom":
+      return { startDate: customStartDate, endDate: customEndDate };
+    default:
+      startDate = new Date(today);
+      startDate.setDate(today.getDate() - 30);
+      startDate.setHours(0, 0, 0, 0);
+  }
+
+  return {
+    startDate: dateKey(startDate),
+    endDate: dateKey(endDate),
+  };
+}
 
 function Analytics() {
   const [period, setPeriod] = useState("This Month");
@@ -27,146 +68,40 @@ function Analytics() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Fetch analytics on component mount or when filters change
   useEffect(() => {
-    const shouldFetch = period !== "Custom" || (customStartDate && customEndDate);
-    if (!shouldFetch) return;
-
-    // Calculate date range based on current period state
-    const calculateAndFetch = async () => {
-      const today = new Date();
-      let startDate, endDate;
-
-      endDate = new Date(today);
-      endDate.setHours(23, 59, 59, 999);
-
-      switch (period) {
-        case "Today":
-          startDate = new Date(today);
-          startDate.setHours(0, 0, 0, 0);
-          break;
-        case "This Week":
-          startDate = new Date(today);
-          startDate.setDate(today.getDate() - today.getDay());
-          startDate.setHours(0, 0, 0, 0);
-          break;
-        case "This Month":
-          startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-          break;
-        case "This Year":
-          startDate = new Date(today.getFullYear(), 0, 1);
-          break;
-        case "Custom":
-          startDate = new Date(`${customStartDate}T00:00:00Z`);
-          endDate = new Date(`${customEndDate}T23:59:59Z`);
-          break;
-        default:
-          startDate = new Date(today);
-          startDate.setDate(today.getDate() - 30);
-          startDate.setHours(0, 0, 0, 0);
+    if (period === "Custom" && (!customStartDate || !customEndDate)) return undefined;
+    let active = true;
+    const loadAnalytics = async () => {
+      if (period === "Custom" && customStartDate > customEndDate) {
+        setError("The start date must be on or before the end date.");
+        setLoading(false);
+        return;
       }
-
-      const startDateStr = startDate.toISOString().split("T")[0];
-      const endDateStr = endDate.toISOString().split("T")[0];
-
+      const { startDate, endDate } = getDateRange(period, customStartDate, customEndDate);
       setLoading(true);
       setError("");
       try {
-        const token = localStorage.getItem("authToken");
-        const response = await fetch(
-          `/api/admin/analytics?startDate=${startDateStr}&endDate=${endDateStr}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "Failed to fetch analytics");
+        const analyticsData = await getAnalytics(startDate, endDate);
+        if (active) {
+          setData(analyticsData);
+          setLastUpdated(new Date());
         }
-
-        const analyticsData = await response.json();
-        setData(analyticsData);
-        setLastUpdated(new Date());
       } catch (err) {
-        setError(err.message || "Failed to load analytics");
-        console.error("Analytics fetch error:", err);
+        if (active) {
+          setError(err.message || "Failed to load analytics");
+          console.error("Analytics fetch error:", err);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
+    loadAnalytics();
+    return () => { active = false; };
+  }, [period, customStartDate, customEndDate, refreshKey]);
 
-    calculateAndFetch();
-  }, [period, customStartDate, customEndDate]);
-
-  // Manual refresh function
-  const handleRefresh = async () => {
-    const today = new Date();
-    let startDate, endDate;
-
-    endDate = new Date(today);
-    endDate.setHours(23, 59, 59, 999);
-
-    switch (period) {
-      case "Today":
-        startDate = new Date(today);
-        startDate.setHours(0, 0, 0, 0);
-        break;
-      case "This Week":
-        startDate = new Date(today);
-        startDate.setDate(today.getDate() - today.getDay());
-        startDate.setHours(0, 0, 0, 0);
-        break;
-      case "This Month":
-        startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-        break;
-      case "This Year":
-        startDate = new Date(today.getFullYear(), 0, 1);
-        break;
-      case "Custom":
-        startDate = new Date(`${customStartDate}T00:00:00Z`);
-        endDate = new Date(`${customEndDate}T23:59:59Z`);
-        break;
-      default:
-        startDate = new Date(today);
-        startDate.setDate(today.getDate() - 30);
-        startDate.setHours(0, 0, 0, 0);
-    }
-
-    const startDateStr = startDate.toISOString().split("T")[0];
-    const endDateStr = endDate.toISOString().split("T")[0];
-
-    setLoading(true);
-    setError("");
-    try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(
-        `/api/admin/analytics?startDate=${startDateStr}&endDate=${endDateStr}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to fetch analytics");
-      }
-
-      const analyticsData = await response.json();
-      setData(analyticsData);
-      setLastUpdated(new Date());
-    } catch (err) {
-      setError(err.message || "Failed to load analytics");
-      console.error("Analytics fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleRefresh = () => setRefreshKey((value) => value + 1);
 
   // Print analytics
   const handlePrint = () => {

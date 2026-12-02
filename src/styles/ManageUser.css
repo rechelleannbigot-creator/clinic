@@ -4,9 +4,15 @@
   background: #f5f7fb;
   color: #173b63;
 }
-.staff-management-header, .staff-management-toolbar, .staff-management-header > div,
+.staff-management-header, .staff-management-toolbar,
 .staff-management-modal > header, .staff-management-modal > header > div {
   display: flex;
+}
+.staff-management-header > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 .staff-management-header {
   align-items: center;
@@ -16,7 +22,7 @@
 }
 .staff-management-eyebrow { color: #1677c8; font-size: 11px; font-weight: 750; letter-spacing: 1px; }
 .staff-management-header h1 { margin: 4px 0 5px; font-size: 28px; }
-.staff-management-header p, .staff-management-toolbar p { margin: 0; color: #708197; }
+.staff-management-header p, .staff-management-toolbar p { margin: 0; color: #708197; line-height: 1.5; }
 .staff-management-add, .staff-secondary-button, .staff-management-state button {
   display: inline-flex;
   align-items: center;

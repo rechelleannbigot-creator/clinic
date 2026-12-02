@@ -208,6 +208,15 @@
   color: #b77912;
 }
 
+.medicine-stat-card.in-stock .medicine-stat-icon {
+  background: #e7f7ee;
+  color: #16834b;
+}
+
+.medicine-stat-info span {
+  margin-bottom: 7px;
+}
+
 /* =========================================================
    INVENTORY PANEL
 ========================================================= */

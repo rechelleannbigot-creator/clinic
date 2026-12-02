@@ -7,6 +7,7 @@ import {
   Pencil,
   Trash2,
   Package,
+  PackageX,
   AlertTriangle,
   X,
   CalendarDays,
@@ -273,65 +274,65 @@ function MedicineInventory() {
 
       {/* Inventory Statistics */}
       <div className="medicine-stats">
-        <div className="stat-card">
-          <div className="stat-icon blue">
+        <article className="medicine-stat-card">
+          <div className="medicine-stat-icon">
             <Package size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>Total Medicines</span>
             <strong>{medicines.length}</strong>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon green">
+        <article className="medicine-stat-card in-stock">
+          <div className="medicine-stat-icon">
             <CheckCircle size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>In Stock</span>
             <strong>{inStockCount}</strong>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon orange">
+        <article className="medicine-stat-card low-stock">
+          <div className="medicine-stat-icon">
             <AlertTriangle size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>Low Stock</span>
             <strong>{lowStockCount}</strong>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon red">
-            <Package size={23} />
+        <article className="medicine-stat-card out-of-stock">
+          <div className="medicine-stat-icon">
+            <PackageX size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>Out of Stock</span>
             <strong>{outOfStockCount}</strong>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon red">
+        <article className="medicine-stat-card expired">
+          <div className="medicine-stat-icon">
             <AlertTriangle size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>Expired</span>
             <strong>{expiredCount}</strong>
           </div>
-        </div>
+        </article>
 
-        <div className="stat-card">
-          <div className="stat-icon orange">
+        <article className="medicine-stat-card expiring-soon">
+          <div className="medicine-stat-icon">
             <Clock size={23} />
           </div>
-          <div>
+          <div className="medicine-stat-info">
             <span>Expiring Soon</span>
             <strong>{expiringSoonCount}</strong>
           </div>
-        </div>
+        </article>
       </div>
 
       {/* Inventory Table */}
