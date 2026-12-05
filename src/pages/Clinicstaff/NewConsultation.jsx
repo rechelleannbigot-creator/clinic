@@ -725,12 +725,6 @@ function NewConsultation() {
                                 <option value="">
                                     Select consultation type
                                 </option>
-                                <option value="General Checkup">
-                                    General Checkup
-                                </option>
-                                <option value="Medical Consultation">
-                                    Medical Consultation
-                                </option>
                                 <option value="Follow-up Check">
                                     Follow-up Check
                                 </option>

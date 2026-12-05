@@ -27,14 +27,17 @@
         padding:30px;
         position:relative;
 
-        background:
-            url("https://scontent.fmnl8-6.fna.fbcdn.net/v/t39.30808-6/469544521_1766790990748631_7455176523004893345_n.jpg?stp=dst-jpg_tt6&cstp=mx720x540&ctp=s720x540&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=cc71e4&_nc_eui2=AeHA78t3loOlfB-lMAHOeWGRhOc8_AwN-c-E5zz8DA35z4ZO2wK73yng-ijsJ_hLELlPu3l3zOqskL6f61jdprBZ&_nc_ohc=9bRTQDwe0B4Q7kNvwH2Xemh&_nc_oc=AdpgYs00FCmp5-x77HlIOiWDwomuBMvRwdroh92U5VNjCimnlgT0PLgBzX7IUtupjPA&_nc_zt=23&_nc_ht=scontent.fmnl8-6.fna&_nc_gid=9o9KcMVIaV07eqFc1OkSzg&_nc_ss=7b2a8&oh=00_AQF-6_Xs9ftLVusGODJPEj36khxdJAiQVmGz5lzlBurqzg&oe=6A8A3093");
-
-        background-size:cover;
-        background-position:center;
-        background-repeat:no-repeat;
+        background:#eaf3ff;
         overflow:hidden;
     }
+
+.login-overlay{
+    position:absolute;
+    inset:-8px;
+    background:url("../assets/clinic-login-background.png") center top / cover no-repeat;
+    filter:blur(3px);
+    pointer-events:none;
+}
 
 /* Floating Blur */
 .login-container::before{
